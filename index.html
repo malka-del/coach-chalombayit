@@ -1255,7 +1255,7 @@
         <div class="offer-wide-main">
           <div class="offer-icon">🤝</div>
           <h3>Programme complet hybride</h3>
-          <p class="offer-desc">Le Coach IA sur WhatsApp, supervisé par Malka, avec deux temps en visio avec elle. Ouvert sur candidature, pour un premier groupe de couples fondateurs.</p>
+          <p class="offer-desc">Le Coach IA sur WhatsApp, supervisé par Malka, avec deux temps en visio avec elle. Ouvert sur candidature, pour un premier groupe de couples fondateurs : <strong>2 coachings offerts</strong> et un nombre limité de places au <strong>tarif préférentiel de lancement</strong>.</p>
           <ul class="offer-features">
             <li><span>Séances avec le Coach IA sur WhatsApp</span></li>
             <li><span>2 visios avec Malka</span></li>
@@ -1271,10 +1271,12 @@
               Je m’inscris au webinaire
             </a>
           </div>
-          <p id="offer-hybride-soon" class="offer-note" style="margin-top:12px;">Les candidatures ouvrent le <strong>mardi 1er décembre à 21h30</strong>.</p>
-          <a id="offer-hybride-cand" href="#" onclick="openQuiz();return false;" class="btn btn--pink" style="display:none;">
-            Candidater comme couple fondateur
-          </a>
+          <div id="offer-hybride-cand" style="display:none; margin-top:12px;">
+            <p class="offer-note">Candidatures ouvertes <strong>dès maintenant</strong>, via le quiz.</p>
+            <a href="#" onclick="openQuiz();return false;" class="btn btn--pink">
+              Candidater comme couple fondateur
+            </a>
+          </div>
         </div>
       </div>
       </div>
@@ -1529,6 +1531,9 @@
   .cand-decompte tr.tot td { color: #E845A8; font-weight: 800; font-size: 1rem; border-bottom: none; }
   .cand-decompte tr.val td:last-child { text-decoration: line-through; color: #8A8FA8; font-weight: 400; }
 
+  .qz-offre { max-width: 440px; margin: 0 auto 16px; border: 1.5px solid rgba(232,69,168,.45); background: rgba(232,69,168,.07); border-radius: 14px; padding: 11px 14px; font-size: 0.82rem; line-height: 1.55; color: #D6D8E4; }
+  .qz-offre strong { color: #FFFFFF; }
+
   .qz-mail-ok { font-size: 0.8rem; color: #8A8FA8; margin-top: 20px; }
   .qz-mail-ko { margin-top: 20px; border: 1px solid rgba(244,114,182,.35); background: rgba(244,114,182,.07); color: #F9A8D4; border-radius: 12px; padding: 12px 14px; font-size: 0.82rem; }
   .qz-mail-ko button { margin-top: 8px; background: none; border: 1.5px solid #E2C266; color: #E2C266; border-radius: 100px; padding: 8px 18px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; }
@@ -1561,6 +1566,7 @@
       <div class="qz-profiles">
         <span>✨ Lune de miel active</span><span>🔧 Révision Agile</span><span>🌿 Reconnexion</span>
       </div>
+      <div id="qz-intro-offre" class="qz-offre" style="display:none;"></div>
       <button class="btn btn--pink btn--lg" onclick="startQuestions()" style="width:100%; max-width:440px; border:none;">Découvrir mon profil (2 min) ➔</button>
       <p class="qz-trust">🔒 Confidentiel &nbsp;·&nbsp; ⚡ Résultat immédiat &nbsp;·&nbsp; 🎁 Plan d'action offert</p>
       <p class="qz-by">Un test conçu par Alison Malka, coach de couple<br>Torah × Agile × PNL</p>
@@ -1584,12 +1590,12 @@
     <!-- ═══ CANDIDATURE (couples fondateurs) : explication ═══ -->
     <div id="qz-step-cand-intro" style="display:none; max-width:480px; margin:0 auto;">
       <span class="qz-pill">Avant votre résultat</span>
-      <h2 class="qz-title">Un dernier mot&nbsp;: je cherche 8 couples fondateurs ✨</h2>
+      <h2 class="qz-title">Un dernier mot&nbsp;: devenez couple fondateur ✨</h2>
       <div class="cand-box">
         <p>Je lance un nouveau <strong>programme de coaching de couple hybride</strong>&nbsp;: des séances avec le Coach IA sur WhatsApp, <strong>supervisées par moi</strong>, avec deux temps en visio avec moi.</p>
         <p><strong>Ce que vous y gagnez&nbsp;:</strong></p>
         <ul class="cand-list"><li>Un accompagnement complet&nbsp;: 6 séances avec le Coach IA, avec un bilan de couple, 2 visios de 30&nbsp;min avec moi et une supervision humaine</li><li>En bonus&nbsp;: 6 mois de Coach IA en mode soutien</li><li>Une place parmi les premiers couples, dont les retours façonnent le programme</li></ul>
-        <p>Je constitue un premier groupe de <strong>8 couples fondateurs</strong>, avec un <strong>tarif spécial très réduit</strong>, et <strong>3 d'entre eux auront un accès offert au programme</strong>. Couples choisis après nos échanges, selon la motivation et l'adéquation.</p>
+        <p>Je constitue un premier groupe de <strong>couples fondateurs</strong>&nbsp;: <strong>2 couples auront un coaching offert</strong>, et un <strong>nombre limité</strong> de couples auront accès au programme à un <strong>tarif préférentiel de lancement</strong>. Couples choisis après nos échanges, selon la motivation et l'adéquation.</p>
         <p>Candidater prend environ 3&nbsp;minutes, se fait <strong>en couple</strong> et n'engage à rien. Candidatures ouvertes <strong>jusqu'au 20&nbsp;décembre</strong>, puis un appel de 15 à 30&nbsp;minutes avec moi pour faire connaissance.</p>
       </div>
       <button type="button" class="btn btn--pink btn--lg" style="width:100%; border:none;" onclick="candStart()">Je candidate (3 minutes) ➔</button>
@@ -1657,6 +1663,10 @@
           <span>J'accepte de recevoir mon résultat par e-mail ainsi que quelques conseils de Chalom Bayit Le LAB dans les jours qui suivent. Désinscription en 1 clic à tout moment. Mes données ne sont jamais revendues. <a href="https://coach.chalombayitlelab.com/politique-confidentialite" target="_blank" rel="noopener">Politique de confidentialité</a></span>
         </label>
         <div id="qz-e-consent" class="qz-err" style="display:none;"></div>
+        <label class="qz-consent" id="qz-web-optin" style="display:none;">
+          <input type="checkbox" id="qz-web-check">
+          <span><strong>Je m'inscris aussi au webinaire gratuit</strong> « Partage des tâches », mardi 1er décembre à 21h (lien de connexion envoyé par e-mail). <em>Facultatif.</em></span>
+        </label>
         <div id="qz-e-global" class="qz-err" style="display:none;"></div>
 
         <button type="submit" id="qz-btn-submit" class="btn btn--pink btn--lg" style="width:100%; border:none; margin-top:4px;">Découvrir mon profil immédiat ➔</button>
@@ -1706,6 +1716,10 @@
       <span class="cand-badge">Inscription enregistrée</span>
       <h3>Merci, c'est noté&nbsp;!</h3>
       <p>Je vous envoie un e-mail de confirmation avec votre lien de connexion pour le <strong>mardi 1er décembre à 21h</strong>. Pensez à vérifier vos courriers indésirables.</p>
+      <div id="web-done-cand" style="display:none;">
+        <p>Vous pouvez aussi <strong>candidater dès maintenant</strong> au programme de coaching hybride, en répondant au quiz.</p>
+        <button type="button" class="btn btn--pink" style="width:100%; border:none; margin-bottom:10px;" onclick="closeWebinaire();openQuiz();">Faire le quiz et candidater ➔</button>
+      </div>
       <button type="button" class="btn btn--ghost" style="width:100%;" onclick="closeWebinaire()">Fermer</button>
     </div>
     <img class="web-visuel" src="/webinaire/visuel.jpg" width="1080" height="1080" loading="lazy" alt="Webinaire gratuit « Partage des tâches », mardi 1er décembre, 21 h en France et 22 h en Israël. Ouverture des candidatures au programme de coaching hybride avec l'IA, 2 coachings offerts sur candidature, des bonus pour les participants.">
@@ -1749,28 +1763,41 @@
   var candMode = 'early';          // 'early' = avant le formulaire e-mail, 'late' = depuis la page de résultat
   var candDone = false;            // la personne a déjà vu / tranché l'écran de candidature
   /* Période de candidature (le serveur applique la même fenêtre : c'est lui qui décide). Aperçu : ajouter ?cand=1 à l'adresse. */
-  var CAND_START = Date.parse('2026-12-01T21:30:00+01:00'), CAND_END = Date.parse('2026-12-20T22:00:00+01:00');
+  var CAND_START = Date.parse('2026-11-28T00:00:00+01:00'), CAND_END = Date.parse('2026-12-20T22:00:00+01:00');
+  var WEB_END = Date.parse('2026-12-01T21:30:00+01:00');   // fin des inscriptions au webinaire
+  var webState = '';               // '' | 'pending' | 'ok' (inscription au webinaire pendant cette visite)
+  function webOpenFront() { return Date.now() <= WEB_END; }
   function candOpenFront() {
     if (/[?&]cand=1/.test(location.search)) return true;
     var n = Date.now(); return n >= CAND_START && n <= CAND_END;
   }
 
   var $ = function (id) { return document.getElementById(id); };
-  /* Carte « Programme hybride » : webinaire (inscription) tant que les candidatures ne sont pas ouvertes, puis bouton de candidature. */
+  /* Accueil, accroche du quiz et formulaire : ce qui est proposé dépend des deux fenêtres (webinaire, candidatures). */
   function syncHybride() {
-    var open = candOpenFront(), g = function (i) { return document.getElementById(i); };
-    if (g('offer-hybride-web')) g('offer-hybride-web').style.display = open ? 'none' : '';
-    if (g('offer-hybride-soon')) g('offer-hybride-soon').style.display = open ? 'none' : '';
-    if (g('offer-hybride-cand')) g('offer-hybride-cand').style.display = open ? '' : 'none';
+    var cand = candOpenFront(), web = webOpenFront(), g = function (i) { return document.getElementById(i); };
+    if (g('offer-hybride-web')) g('offer-hybride-web').style.display = web ? '' : 'none';
+    if (g('offer-hybride-cand')) g('offer-hybride-cand').style.display = cand ? '' : 'none';
+    var box = g('qz-intro-offre');
+    if (box) {
+      var quoi = [];
+      if (web) quoi.push('<strong>vous inscrire au webinaire</strong> du mardi 1er décembre à 21h');
+      if (cand) quoi.push('<strong>candidater dès maintenant</strong> au programme de coaching hybride (2 coachings offerts)');
+      box.innerHTML = '🎁 En répondant à ce quiz, vous pourrez aussi ' + quoi.join(' et ') + '. Des questions complémentaires vous seront proposées ensuite.';
+      box.style.display = quoi.length ? 'block' : 'none';
+    }
+    if (g('qz-web-optin')) g('qz-web-optin').style.display = web ? '' : 'none';
   }
   syncHybride();
-  (function () { var d = CAND_START - Date.now(); if (d > 0 && d < 2000000000) setTimeout(syncHybride, d + 500); })();
+  [CAND_START, WEB_END, CAND_END].forEach(function (t) { var d = t - Date.now(); if (d > 0 && d < 2000000000) setTimeout(syncHybride, d + 500); });
 
   /* Inscription au webinaire du 1er décembre (disponible dès maintenant) */
   var WEB_URL = API_URL.replace('submit-quiz', 'preinscription-webinaire');
   window.openWebinaire = function () {
     $('web-form-wrap').style.display = ''; $('web-done').style.display = 'none';
     $('web-modal').classList.add('active');
+    if (!$('web-prenom').value) $('web-prenom').value = userLeadData.prenom;
+    if (!$('web-email').value) $('web-email').value = userLeadData.email;
     setTimeout(function () { try { $('web-prenom').focus(); } catch (e) {} }, 50);
   };
   window.closeWebinaire = function () { $('web-modal').classList.remove('active'); };
@@ -1788,7 +1815,11 @@
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) {
         btn.disabled = false; btn.textContent = 'Valider mon inscription ➔';
-        if (d && d.ok) { $('web-form-wrap').style.display = 'none'; $('web-done').style.display = 'block'; return; }
+        if (d && d.ok) {
+          $('web-form-wrap').style.display = 'none'; $('web-done').style.display = 'block';
+          $('web-done-cand').style.display = (candOpenFront() && !quizCompleted) ? 'block' : 'none';
+          setWebState('ok'); return;
+        }
         var e = (d && d.errors) || {};
         if (e.prenom) webErr('web-e-prenom', e.prenom);
         if (e.email) webErr('web-e-email', e.email);
@@ -1964,7 +1995,10 @@
       busy = false; btn.disabled = false; btn.innerText = 'Découvrir mon profil immédiat ➔';
       if (o && o.res.status === 400 && o.data && o.data.errors) { showErrors(o.data.errors); return; }
       serverData = (o && o.res.ok && o.data && o.data.ok) ? o.data : null;
+      var veutWebinaire = webOpenFront() && $('qz-web-check').checked && webState !== 'ok';
+      if (veutWebinaire) webState = 'pending';
       showResult();
+      if (veutWebinaire) registerFromQuiz();   // après l'enregistrement du quiz, pour ne pas créer deux fiches
     });
   };
 
@@ -2038,10 +2072,27 @@
     $('qz-step-cand-form').style.display = 'none';
     $('qz-res-heading').innerText = title;
     $('qz-res-text').innerHTML = desc;
-    $('qz-res-actions').innerHTML = candidatureBlock() + cards;
+    $('qz-res-actions').innerHTML = candidatureBlock() + webBlock() + cards;
     renderMailStatus();
     $('qz-step-result').style.display = 'block';
     $('qz-overlay').scrollTop = 0;
+  }
+
+  /* Webinaire sur la page de résultat : inscription faite, en cours, ou bouton d'inscription. */
+  function webInner() {
+    if (webState === 'ok') return '<div class="cand-box cand-box--ok"><span class="cand-badge">✓ Webinaire</span><h3>Votre inscription est enregistrée</h3><p style="margin:0;">Rendez-vous le <strong>mardi 1er décembre à 21h</strong>. Le lien de connexion vous est envoyé par e-mail.</p></div>';
+    if (webState === 'pending') return '<div class="cand-box"><span class="cand-badge">Webinaire</span><p style="margin:0;">Inscription au webinaire en cours…</p></div>';
+    if (!webOpenFront()) return '';
+    return '<div class="cand-box"><span class="cand-badge">Webinaire gratuit · mardi 1er décembre à 21h</span><h3>Partage des tâches</h3>' +
+      '<p>Des clés concrètes, et la présentation en direct de mon programme de coaching hybride.</p>' +
+      '<button type="button" class="btn btn--pink" style="border:none; width:100%;" onclick="openWebinaire()">Je m’inscris au webinaire ➔</button></div>';
+  }
+  function webBlock() { return '<div id="qz-web-block">' + webInner() + '</div>'; }
+  function setWebState(v) { webState = v; var el = $('qz-web-block'); if (el) el.innerHTML = webInner(); }
+  function registerFromQuiz() {
+    fetch(WEB_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prenom: userLeadData.prenom, email: userLeadData.email, consent: true, website: $('qz-website').value }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) { setWebState(d && d.ok ? 'ok' : ''); }, function () { setWebState(''); });   // échec : le bouton d'inscription réapparaît
   }
 
   /* Bloc candidature de la page de résultat : confirmation (détail + prix) ou invitation à candidater */
@@ -2060,19 +2111,16 @@
     if (candidature && candidature.active) { // candidature saisie mais l'enregistrement n'a pas abouti
       return '<div class="cand-box"><span class="cand-badge">Couples fondateurs</span><h3>Votre candidature n\'a pas pu être enregistrée</h3><p>Un souci technique est survenu. Écrivez-moi via le <a href="https://form.jotform.com/253446337227358" target="_blank" rel="noopener" style="color:#E2C266;">formulaire de contact</a> en indiquant «&nbsp;Candidature couples fondateurs&nbsp;», et je m\'en occupe personnellement.</p></div>';
     }
-    /* Carte « programme hybride » de la page de résultat : avant le 1er déc. 21h30 → invitation au webinaire ; ensuite → candidature. */
-    var open = candOpenFront() && serverData && serverData.candOpen !== false;
-    var head = '<div class="cand-box"><span class="cand-badge">' + (open ? 'Couples fondateurs · jusqu\'au 20 décembre' : 'Nouveau · couples fondateurs') + '</span>' +
-      '<h3>' + (open ? 'Candidater pour le programme de coaching hybride IA et supervision humaine' : 'Et si vous faisiez partie des premiers couples du programme hybride ?') + '</h3>' +
-      '<p>Je lance un programme de coaching de couple hybride et je cherche <strong>8 couples fondateurs</strong>, avec un <strong>tarif spécial très réduit</strong>. <strong>3 d\'entre eux auront un accès offert</strong>.</p>' +
+    /* Carte « programme hybride » de la page de résultat : uniquement pendant la période de candidature. */
+    var open = candOpenFront() && !(serverData && serverData.candOpen === false);
+    if (!open) return '';
+    return '<div class="cand-box"><span class="cand-badge">Couples fondateurs · jusqu\'au 20 décembre</span>' +
+      '<h3>Candidater pour le programme de coaching hybride IA et supervision humaine</h3>' +
+      '<p>Je constitue un premier groupe de <strong>couples fondateurs</strong>&nbsp;: <strong>2 couples auront un coaching offert</strong>, et un <strong>nombre limité</strong> de couples auront accès au programme à un <strong>tarif préférentiel de lancement</strong>.</p>' +
       '<p><strong>Ce que vous y gagnez&nbsp;:</strong></p>' +
-      '<ul class="cand-list"><li>6 séances avec le Coach IA sur WhatsApp, avec un bilan de couple</li><li>2 séances de 30&nbsp;min en visio avec moi (après le bilan et en conclusion)</li><li>Une supervision humaine tout au long du parcours</li><li>En bonus&nbsp;: 6 mois de Coach IA en mode soutien</li><li>Une place parmi les premiers couples, dont les retours façonnent le programme</li></ul>';
-    if (open) {
-      return head + '<p>Candidature en couple, environ 3&nbsp;minutes, sans engagement. Je vous présente le détail du programme lors de notre appel.</p>' +
-        '<button type="button" class="btn btn--pink" style="border:none; width:100%;" onclick="openLateCandidature()">Je candidate ➔</button></div>';
-    }
-    return head + '<p><strong>Je présente le programme en direct lors d\'un webinaire, le mardi 1er décembre à 21h.</strong> Les candidatures ouvrent le soir même, à 21h30. Inscrivez-vous pour ne pas le manquer.</p>' +
-      '<button type="button" class="btn btn--pink" style="border:none; width:100%;" onclick="openWebinaire()">Je m’inscris au webinaire ➔</button></div>';
+      '<ul class="cand-list"><li>6 séances avec le Coach IA sur WhatsApp, avec un bilan de couple</li><li>2 séances de 30&nbsp;min en visio avec moi (après le bilan et en conclusion)</li><li>Une supervision humaine tout au long du parcours</li><li>En bonus&nbsp;: 6 mois de Coach IA en mode soutien</li><li>Une place parmi les premiers couples, dont les retours façonnent le programme</li></ul>' +
+      '<p>Candidature en couple, environ 3&nbsp;minutes, sans engagement. Je vous présente le détail du programme lors de notre appel.</p>' +
+      '<button type="button" class="btn btn--pink" style="border:none; width:100%;" onclick="openLateCandidature()">Je candidate ➔</button></div>';
   }
 
   function renderMailStatus() {
@@ -2101,7 +2149,7 @@
   } catch (e) {}
   function autoOpen() {
     /* Lien direct vers l’inscription : ?webinaire (le quiz ne s'ouvre pas par-dessus). Après la clôture, arrivée normale sur le site. */
-    if (/[?&]webinaire(=|&|$)/i.test(location.search) && Date.now() < CAND_START) {
+    if (/[?&]webinaire(=|&|$)/i.test(location.search) && webOpenFront()) {
       $('qz-fab').style.display = 'flex'; $('qz-fab-text').innerText = 'Faire le quiz (2 min)';
       window.openWebinaire(); return;
     }

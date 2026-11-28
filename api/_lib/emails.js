@@ -113,7 +113,7 @@ function content(profil, etape, ctx) {
         { p: "Lui : « Quoi que je fasse, elle n'est jamais contente. »" },
         { p: "L'un comme l'autre a l'impression de ne jamais en faire assez aux yeux de l'autre… Ça vous parle ?" },
         { p: "Le partage des tâches est une des thématiques qui revient le plus en coaching, auprès du Coach IA ou dans vos retours sur Instagram. Alors, pour ce webinaire, je vous propose d'aborder ce sujet avec **des clés concrètes pour prendre de la hauteur et agir**." },
-        { p: "Je vous présenterai également mon nouveau programme de coaching hybride et comment l'IA peut participer au coaching de couple. 2 coachings sont à gagner, ainsi que d'autres bonus." },
+        { p: "Je vous présenterai également mon nouveau programme de coaching hybride et comment l'IA peut participer au coaching de couple. **2 couples auront un coaching offert**, et un nombre limité de couples auront accès au programme à un tarif préférentiel de lancement, avec d'autres bonus. Vous pouvez candidater dès maintenant en répondant au quiz sur coach.chalombayitlelab.com." },
         ...webinaireLien(),
         reply,
       ],

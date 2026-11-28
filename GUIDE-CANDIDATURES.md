@@ -1,7 +1,7 @@
 # Candidatures « couples fondateurs » (branche `candidatures-fondateurs`)
 
 ## Parcours
-1. **Pendant la période (1er déc. 21h30 → 20 déc. 22h00, heure de Paris)** : après la 15e question, un écran explique en quelques lignes la candidature (8 couples, 3 programmes offerts, sans prix).
+1. **Pendant la période (28 nov. → 20 déc. 22h00, heure de Paris)** : après la 15e question, un écran explique en quelques lignes la candidature (couples fondateurs : 2 coachings offerts, nombre limité au tarif préférentiel de lancement, sans prix).
    - **Je candidate** → 4 questions (conjoint d'accord / pas encore / non ; durée du couple ; dispo 3 à 6 mois ; attentes) + 2 cases (engagement en couple, consentement) → formulaire e-mail habituel → résultat du quiz + **« Votre candidature a bien été prise en compte »** + détail du programme et prix (294 + 100 + 300 + 54 = 748 € ; tarif fondateur 249 €) + lien de réservation de l'appel. Même contenu par e-mail (dans le mail de résultat).
    - **Non merci** → résultat habituel + bloc **« Candidater pour le programme de coaching hybride IA et supervision humaine »** (détail du programme, sans prix) → bouton « Je candidate » → mêmes questions → envoi direct (`/api/submit-candidature`) → bloc de confirmation + e-mail de confirmation.
    - « Conjoint : non » → pas de candidature (le programme se vit en couple), résultat du quiz normal.
@@ -11,7 +11,7 @@
 
 ## Inscription au webinaire du 1er décembre (disponible dès maintenant)
 - Sur la carte « Programme complet hybride » du site : bouton **« Je m’inscris au webinaire »** (prénom, e-mail, principal défi et attentes facultatifs, case de consentement). Lien direct : `https://coach.chalombayitlelab.com/webinaire` → `/api/preinscription-webinaire`.
-- Avant le **1er décembre 21h30** : la carte affiche le webinaire + « Les candidatures ouvrent le mardi 1er décembre à 21h30 », **aucun bouton de candidature**. Le quiz n'affiche aucun écran de candidature et le serveur refuse les candidatures. À 21h30 (heure de Paris), la carte bascule toute seule : bouton « Candidater comme couple fondateur » (même fenêtre front et serveur).
+- Jusqu'au **1er décembre 21h30** : webinaire et candidature sont proposés ensemble (accroche du quiz, case facultative dans le formulaire du quiz, page de résultat, carte de l'accueil). Ensuite, le webinaire disparaît tout seul et la candidature reste jusqu'au 20 décembre. Variables : `CANDIDATURE_START` / `CANDIDATURE_END` (serveur) et constantes `CAND_START`, `CAND_END`, `WEB_END` (`index.html`).
 - Chaque inscription : fiche Airtable créée ou mise à jour (`Webinaire_1dec` = coché, `Webinaire_date`), **mail de confirmation** à la personne (modèle `WEB_OK`, avec le lien Meet lu dans la variable Vercel `WEBINAIRE_MEET_URL` ; sans elle, le mail annonce que le lien suivra) et **alerte** à Alison. Filtre Airtable des inscrits : `Webinaire_1dec` coché. Source = `Webinaire` pour les nouvelles fiches.
 - À créer dans Airtable : `Webinaire_1dec` (case à cocher), `Webinaire_date` (date), `Webinaire_defi` et `Webinaire_attentes` (texte long ; sans eux, les réponses restent dans le mail d'alerte). Sans eux, l’inscription n'est pas perdue : l'alerte mail part quand même, avec la mention « non enregistré ».
 - Variable facultative `WEBINAIRE_END` : fin des inscriptions (défaut 2026-12-01T21:30+01:00).
