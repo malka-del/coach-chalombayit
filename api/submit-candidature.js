@@ -2,7 +2,7 @@
 /**
  * POST /api/submit-candidature
  * Candidature « couples fondateurs » déposée APRÈS le quiz (depuis la page de résultat).
- * Corps : { email, candidature: { active, conjoint, duree, dispo, attentes, engagement, consent } }
+ * Corps : { email, candidature: { active, conjoint, duree, dispo, formule, attentes, engagement, consent } }
  * Le visiteur doit déjà avoir une fiche (quiz fait). Fenêtre d'ouverture contrôlée côté serveur.
  */
 const core = require('./_lib/core');
