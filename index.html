@@ -1605,7 +1605,7 @@
     <!-- ═══ CANDIDATURE : questions ═══ -->
     <div id="qz-step-cand-form" style="display:none; max-width:480px; margin:0 auto;">
       <span class="qz-pill">Candidature · couples fondateurs</span>
-      <h2 class="qz-title">4 petites questions</h2>
+      <h2 class="qz-title">5 petites questions</h2>
       <form id="qz-cand-form" onsubmit="candSubmit(event)" novalidate style="text-align:left;">
         <p class="cand-q">1. Votre conjoint(e) est-il/elle d'accord pour participer&nbsp;?</p>
         <label class="cand-opt"><input type="radio" name="cand-conjoint" value="oui"><span>Oui, nous en avons parlé</span></label>
@@ -1626,7 +1626,12 @@
         <label class="cand-opt"><input type="radio" name="cand-dispo" value="a_discuter"><span>À discuter lors de l'appel</span></label>
         <p class="cand-note">Bon à savoir&nbsp;: mes appels et mes visios ont lieu en soirée, en général après 21h (heure de Paris).</p>
 
-        <p class="cand-q">4. Qu'attendez-vous de ce programme&nbsp;? <span style="font-weight:400; color:#8A8FA8;">(facultatif)</span></p>
+        <p class="cand-q">4. Je candidate pour&nbsp;:</p>
+        <label class="cand-opt"><input type="radio" name="cand-formule" value="offert"><span>Un coaching offert</span></label>
+        <label class="cand-opt"><input type="radio" name="cand-formule" value="lancement"><span>Un coaching au tarif de lancement</span></label>
+        <label class="cand-opt"><input type="radio" name="cand-formule" value="les_deux"><span>Les deux me vont</span></label>
+
+        <p class="cand-q">5. Qu'attendez-vous de ce programme&nbsp;? <span style="font-weight:400; color:#8A8FA8;">(facultatif)</span></p>
         <textarea id="cand-attentes" class="qz-field" rows="3" maxlength="800" placeholder="Quelques mots suffisent" style="resize:vertical;"></textarea>
 
         <label class="qz-consent" style="margin-top:14px;">
@@ -1892,7 +1897,7 @@
   function candError(msg) { var e = $('cand-err'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
   window.candSubmit = function (ev) {
     ev.preventDefault();
-    var conjoint = radioVal('cand-conjoint'), duree = $('cand-duree').value, dispo = radioVal('cand-dispo');
+    var conjoint = radioVal('cand-conjoint'), duree = $('cand-duree').value, dispo = radioVal('cand-dispo'), formule = radioVal('cand-formule');
     if (!conjoint) return candError("Merci de répondre à la question 1.");
     if (conjoint === 'non') {
       candDone = true; candidature = null;
@@ -1902,11 +1907,12 @@
     }
     if (!duree) return candError("Merci de répondre à la question 2.");
     if (!dispo) return candError("Merci de répondre à la question 3.");
+    if (!formule) return candError("Merci de répondre à la question 4.");
     if (!$('cand-engagement').checked) return candError("Merci de cocher l'engagement à candidater en couple.");
     if (!$('cand-consent').checked) return candError("Merci de cocher la case d'accord pour que je puisse étudier votre candidature.");
     candError('');
     candDone = true;
-    candidature = { active: true, conjoint: conjoint, duree: duree, dispo: dispo, attentes: $('cand-attentes').value.trim(), engagement: true, consent: true };
+    candidature = { active: true, conjoint: conjoint, duree: duree, dispo: dispo, formule: formule, attentes: $('cand-attentes').value.trim(), engagement: true, consent: true };
     if (candMode === 'early') { showStep('qz-step-lead'); return; }
 
     // dépôt après le quiz : appel direct à l'API

@@ -89,7 +89,8 @@ function cleanCandidature(c) {
   const duree = CAND_DUREES.includes(c.duree) ? c.duree : '';
   const dispo = c.dispo === 'oui' || c.dispo === 'a_discuter' ? c.dispo : '';
   if (!conjoint || !duree || !dispo || c.engagement !== true || c.consent !== true) return null;
-  return { conjoint, duree, dispo, attentes: clean(c.attentes, 800).replace(/\s+/g, ' ') };
+  const formule = ['offert', 'lancement', 'les_deux'].includes(c.formule) ? c.formule : '';
+  return { conjoint, duree, dispo, formule, attentes: clean(c.attentes, 800).replace(/\s+/g, ' ') };
 }
 const candStatut = (cand) => (cand.conjoint === 'oui' ? 'A_appeler' : 'A_confirmer');
 
@@ -371,6 +372,7 @@ function makePayload({ etape, profile, score, prenom, nom, email, telephone, can
 /* Alerte pour Alison : même format que les autres envois (email/subject/html), donc le même module Gmail de Make suffit. */
 function notifPayload({ prenom, nom, email, cand, score, profilLabel, late, confirmed }) {
   const L = { oui: 'Oui, ils en ont parlé', pas_encore: 'Pas encore (à confirmer)' };
+  const F = { offert: 'Un coaching offert', lancement: 'Un coaching au tarif de lancement', les_deux: 'Les deux me vont' };
   const D = { moins_1_an: 'moins d’un an', '1_a_3_ans': '1 à 3 ans', '3_a_10_ans': '3 à 10 ans', plus_10_ans: 'plus de 10 ans' };
   const e = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const titre = confirmed ? 'Candidature CONFIRMÉE' : (late ? 'Nouvelle candidature (après le quiz)' : 'Nouvelle candidature');
@@ -379,6 +381,7 @@ function notifPayload({ prenom, nom, email, cand, score, profilLabel, late, conf
 <h2 style="margin:0 0 8px">${e(titre)} — couples fondateurs</h2>
 <p><strong>${e(prenom)} ${e(nom || '')}</strong> · <a href="mailto:${e(email)}">${e(email)}</a></p>
 <ul><li>Conjoint(e) d'accord : <strong>${e(L[cand.conjoint] || cand.conjoint)}</strong></li>
+<li>Candidate pour : <strong>${e(F[cand.formule] || 'non précisé')}</strong></li>
 <li>En couple depuis : ${e(D[cand.duree] || cand.duree)}</li>
 <li>Disponibilité 3 à 6 mois : ${cand.dispo === 'oui' ? 'oui' : 'à discuter'}</li>
 ${score !== undefined && score !== '' ? `<li>Quiz : ${e(score)}/30 · ${e(profilLabel || '')}</li>` : ''}</ul>
