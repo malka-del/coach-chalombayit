@@ -81,7 +81,7 @@ function content(profil, etape, ctx) {
   /* ── Candidature « couples fondateurs » ── */
   const cd = ctx.cand || { statut: 'A_appeler', rdvUrl: '', confirmUrl: '' };
   const confirmCard = { card: true, accent: 'gold', kicker: 'Candidature à confirmer', title: 'Nous en avons parlé, nous candidatons',
-    desc: "Dès que vous avez pu en parler à votre conjoint(e) et que vous êtes d'accord tous les deux, confirmez ici : je pourrai alors étudier votre candidature. Vous avez jusqu'au 20 décembre.",
+    desc: "Dès que vous avez pu en parler à votre conjoint(e) et que vous êtes d'accord tous les deux, confirmez ici : je pourrai alors étudier votre candidature. Vous avez jusqu'au 27 décembre.",
     label: '✅ Confirmer notre candidature →', href: cd.confirmUrl };
   const candOkBlocks = cd.statut === 'A_confirmer'
     ? [
@@ -127,16 +127,16 @@ function content(profil, etape, ctx) {
         { p: "Il y a quelques jours, vous avez candidaté au programme de coaching hybride pour couples fondateurs, en précisant que votre conjoint(e) n'était pas encore au courant." },
         { p: "**Avez-vous pu en parler ?** Si oui et que vous êtes d'accord tous les deux, il vous suffit de confirmer ci-dessous pour que j'étudie votre candidature. Si vous avez des questions ou des doutes, **répondez simplement à cet e-mail** : je lis tout." },
         confirmCard,
-        { p: "Les candidatures sont ouvertes **jusqu'au 20 décembre**." },
+        { p: "Les candidatures sont ouvertes **jusqu'au 27 décembre**." },
       ],
     },
     'CAND_R2:cand': {
-      subject: '{prenom}, dernier rappel : candidatures jusqu\'au 20 décembre',
+      subject: '{prenom}, dernier rappel : candidatures jusqu\'au 27 décembre',
       pre: 'Plus que quelques jours pour confirmer votre candidature.',
       reason: "Vous recevez cet e-mail parce que vous avez commencé une candidature au programme des couples fondateurs sur coach.chalombayitlelab.com.",
       kicker: 'Couples fondateurs', title: 'Dernier rappel', sub: 'Plus que quelques jours',
       blocks: [
-        { p: "Un petit mot pour vous rappeler que votre candidature au programme des couples fondateurs est **toujours à confirmer**, et que les candidatures se terminent **le 20 décembre**." },
+        { p: "Un petit mot pour vous rappeler que votre candidature au programme des couples fondateurs est **toujours à confirmer**, et que les candidatures se terminent **le 27 décembre**." },
         { p: "Si le moment n'est finalement pas le bon, aucun souci, vous n'avez rien à faire. Si vous êtes prêts tous les deux, confirmez ci-dessous." },
         confirmCard,
       ],

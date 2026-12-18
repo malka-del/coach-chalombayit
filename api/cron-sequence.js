@@ -19,10 +19,10 @@ const STEPS = [
   { etape: 'J10', flag: 'Sequence_J10', min: 10, max: 14 },
   // Fin d'essai du Coach IA (WhatsApp) : « demain votre essai se termine », 6 à 7 jours après le début de l'essai.
   { etape: 'J6', flag: 'Rappel_essai_envoye', min: 6, max: 7, trial: true },
-  // Candidatures « couples fondateurs » dont le conjoint n'est pas encore au courant : relance à J+3, puis rappel final le 18 décembre.
+  // Candidatures « couples fondateurs » dont le conjoint n'est pas encore au courant : relance à J+3, puis rappel final le 23 décembre.
   // (uniquement pendant la période de candidature : voir candOpen)
   { etape: 'CAND_R1', flag: 'Relance_cand_1', min: 3, max: 12, cand: true },
-  { etape: 'CAND_R2', flag: 'Relance_cand_2', min: 2, max: 30, cand: true, notBefore: '2026-12-18' },
+  { etape: 'CAND_R2', flag: 'Relance_cand_2', min: 2, max: 30, cand: true, notBefore: '2026-12-23' },
 ];
 const MAX_PER_RUN = 100;
 

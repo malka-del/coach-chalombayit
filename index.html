@@ -1596,7 +1596,7 @@
         <p><strong>Ce que vous y gagnez&nbsp;:</strong></p>
         <ul class="cand-list"><li>Un accompagnement complet&nbsp;: 6 séances avec le Coach IA, avec un bilan de couple, 2 visios de 30&nbsp;min avec moi et une supervision humaine</li><li>En bonus&nbsp;: 6 mois de Coach IA en mode soutien</li><li>Une place parmi les premiers couples, dont les retours façonnent le programme</li></ul>
         <p>Je constitue un premier groupe de <strong>couples fondateurs</strong>&nbsp;: <strong>2 couples auront un coaching offert</strong>, et un <strong>nombre limité</strong> de couples auront accès au programme à un <strong>tarif préférentiel de lancement</strong>. Couples choisis après nos échanges, selon la motivation et l'adéquation.</p>
-        <p>Candidater prend environ 3&nbsp;minutes, se fait <strong>en couple</strong> et n'engage à rien. Candidatures ouvertes <strong>jusqu'au 20&nbsp;décembre</strong>, puis un appel de 15 à 30&nbsp;minutes avec moi pour faire connaissance.</p>
+        <p>Candidater prend environ 3&nbsp;minutes, se fait <strong>en couple</strong> et n'engage à rien. Candidatures ouvertes <strong>jusqu'au 27&nbsp;décembre</strong>, puis un appel de 15 à 30&nbsp;minutes avec moi pour faire connaissance.</p>
       </div>
       <button type="button" class="btn btn--pink btn--lg" style="width:100%; border:none;" onclick="candStart()">Je candidate (3 minutes) ➔</button>
       <button type="button" class="qz-skip" onclick="candSkip()">Non merci, voir mon résultat</button>
@@ -1768,7 +1768,7 @@
   var candMode = 'early';          // 'early' = avant le formulaire e-mail, 'late' = depuis la page de résultat
   var candDone = false;            // la personne a déjà vu / tranché l'écran de candidature
   /* Période de candidature (le serveur applique la même fenêtre : c'est lui qui décide). Aperçu : ajouter ?cand=1 à l'adresse. */
-  var CAND_START = Date.parse('2026-11-28T00:00:00+01:00'), CAND_END = Date.parse('2026-12-20T22:00:00+01:00');
+  var CAND_START = Date.parse('2026-11-28T00:00:00+01:00'), CAND_END = Date.parse('2026-12-27T22:00:00+01:00');
   var WEB_END = Date.parse('2026-12-01T21:30:00+01:00');   // fin des inscriptions au webinaire
   var webState = '';               // '' | 'pending' | 'ok' (inscription au webinaire pendant cette visite)
   function webOpenFront() { return Date.now() <= WEB_END; }
@@ -2107,12 +2107,12 @@
     if (cd) {
       var toConfirm = cd.statut === 'A_confirmer';
       var next = toConfirm
-        ? '<p>Vous m\'avez indiqué que votre conjoint(e) n\'était <strong>pas encore au courant</strong> : votre candidature est <strong>à confirmer</strong>. Parlez-en ensemble tranquillement ; je vous envoie par e-mail un lien pour la confirmer, avant le <strong>20&nbsp;décembre</strong>.</p>'
+        ? '<p>Vous m\'avez indiqué que votre conjoint(e) n\'était <strong>pas encore au courant</strong> : votre candidature est <strong>à confirmer</strong>. Parlez-en ensemble tranquillement ; je vous envoie par e-mail un lien pour la confirmer, avant le <strong>27&nbsp;décembre</strong>.</p>'
         : '<p><strong>Prochaine étape&nbsp;:</strong> j\'étudie les candidatures au fil de l\'eau. Si la vôtre est présélectionnée, je vous écris pour vous envoyer mon agenda et vous laisser choisir un créneau pour un <strong>appel de candidature de 15 à 30&nbsp;minutes</strong>, entre le 2&nbsp;décembre et le 10&nbsp;janvier (en soirée, en général après 21h).</p>';
       return '<div class="cand-box cand-box--ok"><span class="cand-badge">✓ Couples fondateurs</span>' +
         '<h3>Votre candidature a bien été prise en compte</h3>' + next +
         '<p style="font-size:0.8rem;">Un e-mail de confirmation vous est envoyé. Aucun paiement n\'est demandé à ce stade.</p>' +
-        '<p style="font-size:0.8rem; margin:0;">Candidatures jusqu\'au 20&nbsp;décembre · appels du 2&nbsp;décembre au 10&nbsp;janvier · réponse à chaque couple au plus tard le 10&nbsp;janvier.</p></div>';
+        '<p style="font-size:0.8rem; margin:0;">Candidatures jusqu\'au 27&nbsp;décembre · appels du 2&nbsp;décembre au 10&nbsp;janvier · réponse à chaque couple au plus tard le 10&nbsp;janvier.</p></div>';
     }
     if (candidature && candidature.active) { // candidature saisie mais l'enregistrement n'a pas abouti
       return '<div class="cand-box"><span class="cand-badge">Couples fondateurs</span><h3>Votre candidature n\'a pas pu être enregistrée</h3><p>Un souci technique est survenu. Écrivez-moi via le <a href="https://form.jotform.com/253446337227358" target="_blank" rel="noopener" style="color:#E2C266;">formulaire de contact</a> en indiquant «&nbsp;Candidature couples fondateurs&nbsp;», et je m\'en occupe personnellement.</p></div>';
@@ -2120,7 +2120,7 @@
     /* Carte « programme hybride » de la page de résultat : uniquement pendant la période de candidature. */
     var open = candOpenFront() && !(serverData && serverData.candOpen === false);
     if (!open) return '';
-    return '<div class="cand-box"><span class="cand-badge">Couples fondateurs · jusqu\'au 20 décembre</span>' +
+    return '<div class="cand-box"><span class="cand-badge">Couples fondateurs · jusqu\'au 27 décembre</span>' +
       '<h3>Candidater pour le programme de coaching hybride IA et supervision humaine</h3>' +
       '<p>Je constitue un premier groupe de <strong>couples fondateurs</strong>&nbsp;: <strong>2 couples auront un coaching offert</strong>, et un <strong>nombre limité</strong> de couples auront accès au programme à un <strong>tarif préférentiel de lancement</strong>.</p>' +
       '<p><strong>Ce que vous y gagnez&nbsp;:</strong></p>' +
