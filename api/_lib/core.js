@@ -220,15 +220,13 @@ const BR = {
   HIST: () => Number(process.env.BASEROW_TABLE_HISTORIQUE) || 1397589,
   JEU: () => Number(process.env.BASEROW_TABLE_JEU) || 1397591,
 };
-/* Identifiants de champs de « Couples & CRM » (les filtres Baserow utilisent les ids, pas les noms) */
-const FID = {
-  Email_contact: 13301110, Email_Mari: 13301111, Email_Femme: 13301112,
-  Telephone_contact: 13301113, Telephone_Mari: 13301114, Telephone_Femme: 13301115,
-  Date_quiz: 13301119, Sequence_J3: 13301121, Sequence_J10: 13301122, Desinscrit: 13301123,
-  Webinaire_date: 13301128, Webinaire_1dec: 13301129, Candidature_fondateur: 13301130, Candidature_date: 13301131,
-  Relance_cand_1: 13301137, Relance_cand_2: 13301138, Date_debut_essai: 13301146, MDP_Jeu: 13301148, Rappel_essai_envoye: 13301150,
-};
-const HIST_FID = { Lien_couple: 13301172 };
+/* Champs de « Couples & CRM » utilisés dans les filtres : avec user_field_names=true, Baserow attend le NOM du champ (pas son id). */
+const FID = Object.fromEntries([
+  'Email_contact', 'Email_Mari', 'Email_Femme', 'Telephone_contact', 'Telephone_Mari', 'Telephone_Femme',
+  'Date_quiz', 'Sequence_J3', 'Sequence_J10', 'Desinscrit', 'Webinaire_date', 'Webinaire_1dec',
+  'Candidature_fondateur', 'Candidature_date', 'Relance_cand_1', 'Relance_cand_2', 'Date_debut_essai', 'MDP_Jeu', 'Rappel_essai_envoye',
+].map((n) => [n, n]));
+const HIST_FID = { Lien_couple: 'Lien couple' };
 
 async function br(path, opts = {}) {
   const token = process.env.BASEROW_TOKEN;
