@@ -98,7 +98,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
           // cet e-mail a déjà une fiche (ex. quiz) : on y rattache le numéro et l'essai, la fiche WhatsApp est mise de côté
           ctx.recId = other.id;
           await patch(other.id, { Telephone_contact: from, Statut_Coach_IA: 'MODE_SOUTIEN', Date_debut_essai: f.Date_debut_essai || core.parisDate(), Etape_onboarding: 'defi', Rappel_essai_envoye: false });
-          await patch(rec.id, { Telephone_contact: '', Statut_Coach_IA: null, Etape_onboarding: 'fini', Notes_coach_humain: `Fiche fusionnée avec ${other.id} (même e-mail, numéro ${from}).` });
+          await patch(rec.id, { Telephone_contact: '', Statut_Coach_IA: null, Etape_onboarding: 'fini', 'Questions et commentaires': [String(f['Questions et commentaires'] || '').trim(), `Fiche fusionnée avec la fiche ${other.id} (même e-mail, numéro ${from}).`].filter(Boolean).join('\n') });
         } else {
           await patch(rec.id, { Etape_onboarding: 'defi', Email_contact: email });
         }
