@@ -4,7 +4,7 @@
  * Le dossier api/_lib n'est PAS exposé comme route par Vercel (préfixe "_").
  *
  * Variables d'environnement (Vercel → Settings → Environment Variables) :
- *   AIRTABLE_TOKEN          jeton Airtable (le même que celui de sync-airtable)
+ *   BASEROW_TOKEN           jeton de base de données Baserow (droits lecture/écriture sur la base « Production »)
  *   MAKE_QUIZ_WEBHOOK_URL   URL du webhook Make « Quiz site »
  *   UNSUB_SECRET            longue chaîne aléatoire (signe les liens de désinscription)
  *   CRON_SECRET             longue chaîne aléatoire (Vercel l'envoie au cron)
@@ -17,7 +17,8 @@
  *   MAKE_CANDIDATURE_WEBHOOK_URL  webhook d'un scénario Make dédié aux e-mails de candidature (défaut : MAKE_QUIZ_WEBHOOK_URL)
  *   CANDIDATURE_START / CANDIDATURE_END   fenêtre ISO (défaut : 2026-12-01T21:30+01:00 → 2026-12-27T22:00+01:00)
  *   CANDIDATURE_FORCE_OPEN=1      force l'ouverture (À METTRE UNIQUEMENT sur l'environnement « Preview » pour tester)
- *   AIRTABLE_BASE_ID / AIRTABLE_TABLE_ID   optionnels (valeurs par défaut = base « Production », table « Couples & CRM »)
+ *   BASEROW_URL             optionnel, défaut https://api.baserow.io
+ *   BASEROW_TABLE_COUPLES / BASEROW_TABLE_HISTORIQUE / BASEROW_TABLE_JEU   optionnels (défauts : 1397587 / 1397589 / 1397591)
  */
 const crypto = require('crypto');
 
@@ -39,9 +40,9 @@ function scoreAnswers(answers) {
 }
 
 const PROFILES = {
-  lune:    { code: 'lune',    airtable: 'Lune de Miel',   label: 'Lune de Miel Active',            priorite: 'Basse' },
-  agile:   { code: 'agile',   airtable: 'Révision Agile', label: 'Révision Agile Nécessaire',      priorite: 'Moyenne' },
-  urgence: { code: 'urgence', airtable: 'Urgence',        label: 'Urgence de Reconnexion',         priorite: 'Haute' },
+  lune:    { code: 'lune',    crm: 'Lune de Miel',   label: 'Lune de Miel Active',            priorite: 'Basse' },
+  agile:   { code: 'agile',   crm: 'Révision Agile', label: 'Révision Agile Nécessaire',      priorite: 'Moyenne' },
+  urgence: { code: 'urgence', crm: 'Urgence',        label: 'Urgence de Reconnexion',         priorite: 'Haute' },
 };
 
 function profileFor(score) {
@@ -50,7 +51,7 @@ function profileFor(score) {
   return PROFILES.urgence;
 }
 
-function profileFromAirtable(text) {
+function profileFromCrm(text) {
   const t = String(text || '').trim().toLowerCase();
   if (t.startsWith('lune')) return PROFILES.lune;
   if (t.startsWith('rév') || t.startsWith('rev')) return PROFILES.agile;
@@ -166,17 +167,17 @@ function verifyEmail(email, token) {
     return false;
   }
 }
-/* Référence courte liée à une fiche (pour relier le WhatsApp de l'essai à la fiche du quiz) : id Airtable + signature. */
-function makeRef(recId) {
+/* Référence courte liée à une fiche (pour relier le WhatsApp de l'essai à la fiche du quiz) : « CB » + numéro de ligne Baserow + signature. */
+function makeRef(rowId) {
   const secret = process.env.UNSUB_SECRET;
-  if (!secret || !recId) return '';
-  return `${recId}-${crypto.createHmac('sha256', secret).update('ref:' + recId).digest('base64url').slice(0, 8)}`;
+  if (!secret || !rowId) return '';
+  return `CB${rowId}-${crypto.createHmac('sha256', secret).update('ref:' + rowId).digest('base64url').slice(0, 8)}`;
 }
 function parseRef(text) {
-  const m = /(rec[A-Za-z0-9]{14})-([A-Za-z0-9_-]{8})/.exec(String(text || ''));
+  const m = /CB(\d{1,9})-([A-Za-z0-9_-]{8})/.exec(String(text || ''));
   if (!m) return '';
   const want = makeRef(m[1]);
-  const a = Buffer.from(want), b = Buffer.from(`${m[1]}-${m[2]}`);
+  const a = Buffer.from(want), b = Buffer.from(`CB${m[1]}-${m[2]}`);
   return want && a.length === b.length && crypto.timingSafeEqual(a, b) ? m[1] : '';
 }
 
@@ -213,52 +214,119 @@ async function fetchT(url, opts = {}, ms = 7000) {
   }
 }
 
-/* ───────────── Airtable (API REST, noms de champs) ───────────── */
-const BASE = () => process.env.AIRTABLE_BASE_ID || 'appoelLZhjYcrttEa';
-const TABLE = () => process.env.AIRTABLE_TABLE_ID || 'tblTZoo9RyA2xUh16';
-const atUrl = (p = '') => `https://api.airtable.com/v0/${BASE()}/${TABLE()}${p}`;
+/* ───────────── Baserow (API REST, noms de champs) ───────────── */
+const BR = {
+  COUPLES: () => Number(process.env.BASEROW_TABLE_COUPLES) || 1397587,
+  HIST: () => Number(process.env.BASEROW_TABLE_HISTORIQUE) || 1397589,
+  JEU: () => Number(process.env.BASEROW_TABLE_JEU) || 1397591,
+};
+/* Identifiants de champs de « Couples & CRM » (les filtres Baserow utilisent les ids, pas les noms) */
+const FID = {
+  Email_contact: 13301110, Email_Mari: 13301111, Email_Femme: 13301112,
+  Telephone_contact: 13301113, Telephone_Mari: 13301114, Telephone_Femme: 13301115,
+  Date_quiz: 13301119, Sequence_J3: 13301121, Sequence_J10: 13301122, Desinscrit: 13301123,
+  Webinaire_date: 13301128, Webinaire_1dec: 13301129, Candidature_fondateur: 13301130, Candidature_date: 13301131,
+  Relance_cand_1: 13301137, Relance_cand_2: 13301138, Date_debut_essai: 13301146, MDP_Jeu: 13301148, Rappel_essai_envoye: 13301150,
+};
+const HIST_FID = { Lien_couple: 13301172 };
 
-async function at(url, opts = {}) {
-  const token = process.env.AIRTABLE_TOKEN;
-  if (!token) throw new Error('AIRTABLE_TOKEN manquant');
-  const res = await fetchT(url, {
+async function br(path, opts = {}) {
+  const token = process.env.BASEROW_TOKEN;
+  if (!token) throw new Error('BASEROW_TOKEN manquant');
+  const base = (process.env.BASEROW_URL || 'https://api.baserow.io').replace(/\/$/, '');
+  const res = await fetchT(base + path, {
     ...opts,
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
-  });
+    headers: { Authorization: `Token ${token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  }, 8000);
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch (e) { /* ignore */ }
   if (!res.ok) {
-    const msg = json && json.error ? (json.error.message || json.error.type || json.error) : text.slice(0, 200);
-    const err = new Error(`Airtable ${res.status}: ${msg}`);
+    const msg = json && (json.detail || json.error) ? JSON.stringify(json.detail || json.error).slice(0, 300) : text.slice(0, 200);
+    const err = new Error(`Baserow ${res.status}: ${msg}`);
     err.status = res.status;
     throw err;
   }
   return json;
 }
 
-/* Le champ prénom existe sous « Prenom_contact » (production WhatsApp) ; on retente avec l'autre orthographe si Airtable ne le connaît pas. */
-const ALIAS = { 'Prenom_contact': 'Prénom_contact', 'Prénom_contact': 'Prenom_contact' };
-async function atWrite(method, url, fields) {
-  const send = (f) => at(url, { method, body: JSON.stringify({ fields: f, typecast: true }) });
-  try { return await send(fields); }
-  catch (e) {
-    const m = e.status === 422 && /Unknown field name: "([^"]+)"/.exec(e.message);
-    if (m && ALIAS[m[1]] && Object.prototype.hasOwnProperty.call(fields, m[1])) {
-      const f2 = {}; for (const k of Object.keys(fields)) f2[k === m[1] ? ALIAS[m[1]] : k] = fields[k];
-      return send(f2);
-    }
-    throw e;
+/* Ligne Baserow -> { id, fields } ; les listes déroulantes deviennent leur simple texte. */
+function normRow(r) {
+  if (!r) return null;
+  const fields = {};
+  for (const k of Object.keys(r)) {
+    if (k === 'id' || k === 'order') continue;
+    const v = r[k];
+    fields[k] = v && typeof v === 'object' && !Array.isArray(v) && 'value' in v && 'id' in v ? v.value : v;
   }
+  return { id: r.id, fields };
 }
 
-const fEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+const rowUrl = (table, id) => `/api/database/rows/table/${table}/${id ? id + '/' : ''}?user_field_names=true`;
+
+async function listRows(table, { filters, orderBy, size = 100, page = 1 } = {}) {
+  const qs = new URLSearchParams({ user_field_names: 'true', size: String(size), page: String(page) });
+  if (orderBy) qs.set('order_by', orderBy);
+  if (filters) qs.set('filters', JSON.stringify(filters));
+  const json = await br(`/api/database/rows/table/${table}/?${qs}`);
+  return { rows: (json.results || []).map(normRow), next: !!json.next };
+}
+async function listAll(table, opts = {}, maxPages = 10) {
+  const out = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const r = await listRows(table, { ...opts, page, size: opts.size || 200 });
+    out.push(...r.rows);
+    if (!r.next) break;
+  }
+  return out;
+}
+async function getRow(table, id) {
+  try { return normRow(await br(rowUrl(table, id))); }
+  catch (e) { if (e.status === 404) return null; throw e; }
+}
+async function createRow(table, fields) { return normRow(await br(rowUrl(table), { method: 'POST', body: JSON.stringify(fields) })); }
+async function updateRow(table, id, fields) { return normRow(await br(rowUrl(table, id), { method: 'PATCH', body: JSON.stringify(fields) })); }
+async function updateRows(table, items) {
+  if (!items.length) return;
+  await br(`/api/database/rows/table/${table}/batch/?user_field_names=true`, { method: 'PATCH', body: JSON.stringify({ items }) });
+}
+
+/* Raccourcis sur « Couples & CRM » */
+const couples = {
+  list: (opts) => listRows(BR.COUPLES(), opts),
+  all: (opts, maxPages) => listAll(BR.COUPLES(), opts, maxPages),
+  get: (id) => getRow(BR.COUPLES(), id),
+  create: (fields) => createRow(BR.COUPLES(), fields),
+  update: (id, fields) => updateRow(BR.COUPLES(), id, fields),
+};
+const fAnd = (...filters) => ({ filter_type: 'AND', filters, groups: [] });
+const fOr = (...filters) => ({ filter_type: 'AND', filters: [], groups: [{ filter_type: 'OR', filters }] });
+const fEq = (name, value) => ({ field: FID[name], type: 'equal', value: String(value) });
+const fFlag = (name, on) => ({ field: FID[name], type: 'boolean', value: on ? '1' : '0' });
+const fFilled = (name) => ({ field: FID[name], type: 'not_empty', value: '' });
+const fAndWith = (base, ...more) => ({ ...base, filters: [...(base.filters || []), ...more] });
+
+/* Nombre de jours (calendrier de Paris) écoulés depuis une date Baserow ("2026-12-01" ou ISO avec heure). */
+function daysSince(v) {
+  if (!v) return null;
+  const s = String(v);
+  const d = s.length > 10 ? parisDate(new Date(s)) : s;
+  return Math.round((Date.parse(parisDate() + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 86400000);
+}
 
 async function findByEmail(email) {
-  const e = fEsc(email.toLowerCase());
-  const formula = `OR(LOWER({Email_contact})="${e}", LOWER({Email_Femme})="${e}", LOWER({Email_Mari})="${e}")`;
-  const json = await at(`${atUrl()}?maxRecords=1&filterByFormula=${encodeURIComponent(formula)}`);
-  return (json.records && json.records[0]) || null;
+  const e = String(email || '').trim().toLowerCase();
+  if (!e) return null;
+  const { rows } = await couples.list({
+    size: 20,
+    filters: fOr(
+      { field: FID.Email_contact, type: 'contains', value: e },
+      { field: FID.Email_Femme, type: 'contains', value: e },
+      { field: FID.Email_Mari, type: 'contains', value: e },
+    ),
+  });
+  const same = (v) => String(v || '').trim().toLowerCase() === e;
+  return rows.find((r) => same(r.fields.Email_contact) || same(r.fields.Email_Femme) || same(r.fields.Email_Mari)) || null;
 }
 
 async function upsertProspect(d, result) {
@@ -274,27 +342,27 @@ async function upsertProspect(d, result) {
     const f = existing.fields || {};
     const patch = {
       Score_quiz: String(result.total),
-      Profil_Quiz: result.profile.airtable,
+      Profil_Quiz: result.profile.crm,
       Priorite: result.profile.priorite,
       Reponses_quiz: details,
     };
     if (!f.Date_quiz) patch.Date_quiz = today;
-    if (!f['Prenom_contact'] && !f['Prénom_contact']) patch['Prenom_contact'] = d.prenom;
+    if (!f.Prenom_contact) patch.Prenom_contact = d.prenom;
     if (!f.Nom_Famille && d.nom) patch.Nom_Famille = d.nom;
     if (!f.Telephone_contact && d.telephone) patch.Telephone_contact = d.telephone;
     if (!f.Email_contact && !f.Email_Femme && !f.Email_Mari) patch.Email_contact = d.email;
     if (f.Desinscrit) patch.Desinscrit = false; // nouveau consentement explicite
     const count = (Number(f.Nb_envois_quiz) || 0) + 1;
     patch.Nb_envois_quiz = count;
-    await atWrite('PATCH', atUrl(`/${existing.id}`), patch);
+    await couples.update(existing.id, patch);
     return { status: 'updated', count, id: existing.id };
   }
 
   const fields = {
-    'Prenom_contact': d.prenom,
+    Prenom_contact: d.prenom,
     Email_contact: d.email,
     Score_quiz: String(result.total),
-    Profil_Quiz: result.profile.airtable,
+    Profil_Quiz: result.profile.crm,
     Priorite: result.profile.priorite,
     Source: 'Quizz',
     Statut_Client: 'Prospect',
@@ -305,12 +373,12 @@ async function upsertProspect(d, result) {
   };
   if (d.nom) fields.Nom_Famille = d.nom;
   if (d.telephone) fields.Telephone_contact = d.telephone;
-  const made = await atWrite('POST', atUrl(), fields);
+  const made = await couples.create(fields);
   return { status: 'created', count: 1, id: made && made.id };
 }
 
-/* Enregistre la candidature sur la fiche (champs à créer dans Airtable, voir GUIDE-CANDIDATURES.md).
-   Les réponses détaillées sont de toute façon dans Reponses_quiz (JSON) : en cas de champ manquant on le journalise sans bloquer. */
+/* Enregistre la candidature sur la fiche. Les réponses détaillées sont de toute façon dans Reponses_quiz (JSON) :
+   en cas d'erreur on la journalise sans bloquer. */
 async function saveCandidature(recId, cand, extraDetails) {
   const fields = {
     Candidature_fondateur: true,
@@ -322,8 +390,8 @@ async function saveCandidature(recId, cand, extraDetails) {
     Candidature_attentes: cand.attentes || '',
   };
   if (extraDetails) fields.Reponses_quiz = extraDetails;
-  try { await atWrite('PATCH', atUrl(`/${recId}`), fields); return true; }
-  catch (e) { console.error('[candidature] Airtable (champs manquants ?):', e && e.message); return false; }
+  try { await couples.update(recId, fields); return true; }
+  catch (e) { console.error('[candidature] Baserow:', e && e.message); return false; }
 }
 
 function signCand(email) {
@@ -386,14 +454,14 @@ function notifPayload({ prenom, nom, email, cand, score, profilLabel, late, conf
 <li>Disponibilité 3 à 6 mois : ${cand.dispo === 'oui' ? 'oui' : 'à discuter'}</li>
 ${score !== undefined && score !== '' ? `<li>Quiz : ${e(score)}/30 · ${e(profilLabel || '')}</li>` : ''}</ul>
 <p><strong>Attentes :</strong><br>${e(cand.attentes || '(non renseignées)').replace(/\n/g, '<br>')}</p>
-<p style="color:#64748B;font-size:13px">Statut Airtable : ${e(candStatut(cand))}. Appels de candidature du 2 décembre au 10 janvier.</p></div>`;
+<p style="color:#64748B;font-size:13px">Statut CRM : ${e(candStatut(cand))}. Appels de candidature du 2 décembre au 10 janvier.</p></div>`;
   return { email: candNotifEmail(), subject, html, etape: 'NOTIF_CAND', profil: 'cand', profil_label: 'Notification candidature', score: score === undefined ? '' : score, prenom: 'Alison', nom: '', telephone: '', unsub_url: '' };
 }
 
 module.exports = {
   webinaireOpen, CAND_DEFAULT, candWindow, candOpen, rdvUrl, candNotifEmail, cleanCandidature, candStatut, saveCandidature, confirmUrl, verifyCand, notifPayload,
   POINTS, REVERSED, QUESTION_COUNT, PROFILES,
-  scoreAnswers, profileFor, profileFromAirtable, validate, clean,
+  scoreAnswers, profileFor, profileFromCrm, validate, clean,
   parisDate, setCors, apiBase, signEmail, verifyEmail, makeRef, parseRef, unsubUrl, bookUrl, bookLine,
-  alisonWaNumber, maxSends, fetchT, at, atWrite, atUrl, fEsc, findByEmail, upsertProspect, sendToMake, makePayload,
+  alisonWaNumber, maxSends, fetchT, br, BR, FID, HIST_FID, normRow, listRows, listAll, getRow, createRow, updateRow, updateRows, couples, fAnd, fOr, fEq, fFlag, fFilled, fAndWith, daysSince, findByEmail, upsertProspect, sendToMake, makePayload,
 };

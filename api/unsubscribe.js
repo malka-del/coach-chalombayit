@@ -35,11 +35,17 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'POST') {
     try {
-      const e = core.fEsc(email);
-      const formula = `OR(LOWER({Email_contact})="${e}", LOWER({Email_Femme})="${e}", LOWER({Email_Mari})="${e}")`;
-      const json = await core.at(`${core.atUrl()}?pageSize=10&filterByFormula=${encodeURIComponent(formula)}`);
-      const records = (json.records || []).map((r) => ({ id: r.id, fields: { Desinscrit: true } }));
-      if (records.length) await core.at(core.atUrl(), { method: 'PATCH', body: JSON.stringify({ records }) });
+      const { rows } = await core.couples.list({
+        size: 20,
+        filters: core.fOr(
+          { field: core.FID.Email_contact, type: 'contains', value: email },
+          { field: core.FID.Email_Femme, type: 'contains', value: email },
+          { field: core.FID.Email_Mari, type: 'contains', value: email },
+        ),
+      });
+      const same = (v) => String(v || '').trim().toLowerCase() === email;
+      const items = rows.filter((r) => same(r.fields.Email_contact) || same(r.fields.Email_Femme) || same(r.fields.Email_Mari)).map((r) => ({ id: r.id, Desinscrit: true }));
+      await core.updateRows(core.BR.COUPLES(), items);
     } catch (err) {
       console.error('[unsubscribe]', err.message);
       return res.status(500).send(page('Erreur',

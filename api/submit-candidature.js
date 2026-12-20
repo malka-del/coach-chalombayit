@@ -26,12 +26,12 @@ module.exports = async function handler(req, res) {
   }
 
   let rec;
-  try { rec = await core.findByEmail(email); } catch (e) { console.error('[submit-candidature] Airtable:', e && e.message); }
+  try { rec = await core.findByEmail(email); } catch (e) { console.error('[submit-candidature] Baserow:', e && e.message); }
   if (!rec) return res.status(404).json({ ok: false, error: 'Je ne retrouve pas votre quiz. Refaites le quiz pour candidater.' });
 
   const f = rec.fields || {};
-  const profile = core.profileFromAirtable(f.Profil_Quiz) || core.PROFILES.agile;
-  const prenom = f['Prenom_contact'] || f['Prénom_contact'] || '';
+  const profile = core.profileFromCrm(f.Profil_Quiz) || core.PROFILES.agile;
+  const prenom = f.Prenom_contact || '';
 
   // Limite anti-abus : pas plus de 3 candidatures déposées par fiche (réponses conservées dans Reponses_quiz)
   let details = {};

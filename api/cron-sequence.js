@@ -43,18 +43,23 @@ module.exports = async function handler(req, res) {
   for (const step of STEPS) {
     if (step.cand && !core.candOpen()) continue; // hors période de candidature : aucune relance
     if (step.notBefore && core.parisDate() < step.notBefore) continue;
-    const days = step.cand ? "DATETIME_DIFF(TODAY(), {Candidature_date}, 'days')" : step.trial ? "DATETIME_DIFF(TODAY(), {Date_debut_essai}, 'days')" : "DATETIME_DIFF(TODAY(), {Date_quiz}, 'days')";
-    const formula = step.cand
-      ? `AND({Candidature_fondateur}, {Candidature_statut}='A_confirmer', {Email_contact}, NOT({Desinscrit}), NOT({${step.flag}}), ${days}>=${step.min}, ${days}<=${step.max})`
-      : step.trial
-      ? `AND({Date_debut_essai}, {Statut_Coach_IA}='MODE_SOUTIEN', {Email_contact}, NOT({Desinscrit}), NOT({${step.flag}}), ${days}>=${step.min}, ${days}<=${step.max})`
-      : `AND({Date_quiz}, {Profil_Quiz}, {Statut_Client}='Prospect', NOT({Desinscrit}), NOT({${step.flag}}), ${days}>=${step.min}, ${days}<=${step.max})`;
+    const dateField = step.cand ? 'Candidature_date' : step.trial ? 'Date_debut_essai' : 'Date_quiz';
     let records = [];
     try {
-      const json = await core.at(`${core.atUrl()}?pageSize=100&filterByFormula=${encodeURIComponent(formula)}`);
-      records = json.records || [];
+      // filtres serveur simples ; les règles fines (statut, délai en jours) sont appliquées ensuite ici
+      const base = core.fAnd(core.fFlag('Desinscrit', false), core.fFlag(step.flag, false), core.fFilled(dateField));
+      if (step.cand) base.filters.push(core.fFlag('Candidature_fondateur', true));
+      const all = await core.couples.all({ filters: base, size: 200 }, 5);
+      records = all.filter((r) => {
+        const f = r.fields || {};
+        const d = core.daysSince(f[dateField]);
+        if (d === null || d < step.min || d > step.max) return false;
+        if (step.cand) return f.Candidature_statut === 'A_confirmer' && !!f.Email_contact;
+        if (step.trial) return f.Statut_Coach_IA === 'MODE_SOUTIEN' && !!f.Email_contact;
+        return !!f.Profil_Quiz && f.Statut_Client === 'Prospect';
+      });
     } catch (e) {
-      console.error(`[cron ${step.etape}] Airtable:`, e.message);
+      console.error(`[cron ${step.etape}] Baserow:`, e.message);
       summary.failed.push({ etape: step.etape, error: e.message });
       continue;
     }
@@ -63,15 +68,15 @@ module.exports = async function handler(req, res) {
       if (budget <= 0) break;
       const f = rec.fields || {};
       const email = pick(f, ['Email_contact', 'Email_Femme', 'Email_Mari']).toLowerCase();
-      const prenom = pick(f, ['Prenom_contact', 'Prénom_contact', 'Prenom_Femme', 'Prenom_Mari']) || 'Bonjour';
-      const profile = step.cand ? { code: 'cand', label: 'Candidature' } : step.trial ? { code: 'essai', label: 'Essai Coach IA' } : core.profileFromAirtable(f.Profil_Quiz);
+      const prenom = pick(f, ['Prenom_contact', 'Prenom_Femme', 'Prenom_Mari']) || 'Bonjour';
+      const profile = step.cand ? { code: 'cand', label: 'Candidature' } : step.trial ? { code: 'essai', label: 'Essai Coach IA' } : core.profileFromCrm(f.Profil_Quiz);
       const score = Number(f.Score_quiz);
       if (!email || !profile) { summary.skipped.push({ id: rec.id, etape: step.etape, why: 'email ou profil manquant' }); continue; }
       if (dry) { summary.sent.push({ etape: step.etape, email, profil: profile.code }); continue; }
 
       budget -= 1;
       try {
-        await core.at(core.atUrl(`/${rec.id}`), { method: 'PATCH', body: JSON.stringify({ fields: { [step.flag]: true } }) });
+        await core.couples.update(rec.id, { [step.flag]: true });
       } catch (e) {
         summary.failed.push({ id: rec.id, etape: step.etape, error: 'marquage: ' + e.message });
         continue; // sans marquage on n'envoie pas (évite les doublons)
@@ -85,7 +90,7 @@ module.exports = async function handler(req, res) {
         summary.sent.push({ etape: step.etape, email, profil: profile.code });
       } catch (e) {
         summary.failed.push({ id: rec.id, etape: step.etape, error: 'envoi: ' + e.message });
-        try { await core.at(core.atUrl(`/${rec.id}`), { method: 'PATCH', body: JSON.stringify({ fields: { [step.flag]: false } }) }); } catch (e2) { /* sera réessayé manuellement */ }
+        try { await core.couples.update(rec.id, { [step.flag]: false }); } catch (e2) { /* sera réessayé manuellement */ }
       }
     }
   }

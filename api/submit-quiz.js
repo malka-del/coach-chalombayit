@@ -2,7 +2,7 @@
 /**
  * POST /api/submit-quiz
  * Reçoit les réponses du quiz du site, calcule le score CÔTÉ SERVEUR,
- * enregistre le prospect dans Airtable et déclenche le mail de résultat via Make.
+ * enregistre le prospect dans Baserow et déclenche le mail de résultat via Make.
  */
 const core = require('./_lib/core');
 
@@ -27,9 +27,9 @@ module.exports = async function handler(req, res) {
   const profile = core.profileFor(total);
   const result = { total, pillars, profile };
 
-  // 1) Airtable d'abord : il compte les envois par adresse (limite anti-abus, 3 par défaut).
+  // 1) Baserow d'abord : il compte les envois par adresse (limite anti-abus, 3 par défaut).
   let crm = null, crmError = null;
-  try { crm = await core.upsertProspect(d, result); } catch (e) { crmError = e; console.error('[submit-quiz] Airtable:', e && e.message); }
+  try { crm = await core.upsertProspect(d, result); } catch (e) { crmError = e; console.error('[submit-quiz] Baserow:', e && e.message); }
   const limited = !!(crm && crm.count > core.maxSends());
 
   // Candidature « couples fondateurs » : seulement pendant la fenêtre d'ouverture (contrôlée côté serveur).

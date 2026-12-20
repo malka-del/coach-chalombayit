@@ -41,16 +41,16 @@ function parseName(body) {
   return { prenom: cap(t[0]), nom: t.slice(1).map(cap).join(' ') };
 }
 
-const fq = (s) => core.fEsc(s);
+/* Les numéros doivent être enregistrés dans Baserow au format international sans espace (ex. +33612345678). */
 async function findByPhone(phone) {
-  const p = fq(phone);
-  const formula = `OR({Telephone_contact}="${p}", {Telephone_Mari}="${p}", {Telephone_Femme}="${p}")`;
-  const json = await core.at(`${core.atUrl()}?maxRecords=5&filterByFormula=${encodeURIComponent(formula)}`);
-  const recs = json.records || [];
+  const { rows: recs } = await core.couples.list({
+    size: 5,
+    filters: core.fOr(core.fEq('Telephone_contact', phone), core.fEq('Telephone_Mari', phone), core.fEq('Telephone_Femme', phone)),
+  });
   const mode = (r) => String((r.fields || {}).Statut_Coach_IA || '');
   return recs.find((r) => /^MODE_/.test(mode(r))) || recs[0] || null;
 }
-const patch = (id, fields) => core.atWrite('PATCH', core.atUrl(`/${id}`), fields);
+const patch = (id, fields) => core.couples.update(id, fields);
 
 async function runIntake(from, body, profileName, ctx = {}) {
   let rec = await findByPhone(from);
@@ -58,7 +58,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
   const refId = core.parseRef(body);
   if (refId && !(rec && /^MODE_/.test(String((rec.fields || {}).Statut_Coach_IA || '')))) {
     try {
-      const qrec = await core.at(core.atUrl(`/${refId}`));
+      const qrec = await core.couples.get(refId);
       if (qrec && qrec.id && !(qrec.fields || {}).Telephone_contact) {
         await patch(qrec.id, { Telephone_contact: from });
         qrec.fields = { ...(qrec.fields || {}), Telephone_contact: from };
@@ -68,7 +68,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
   }
   const f = (rec && rec.fields) || {};
   const status = String(f.Statut_Coach_IA || '');
-  if (rec && rec.id) { ctx.recId = rec.id; ctx.name = f.Prenom_contact || f['Prénom_contact'] || ''; }
+  if (rec && rec.id) { ctx.recId = rec.id; ctx.name = f.Prenom_contact || ''; }
 
   if (status === 'MODE_BILAN' || status === 'MODE_VIP') return { handled: false };
 
@@ -118,7 +118,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
   const pname = String(profileName || '').trim().slice(0, 60);
   if (rec) {
     const upd = { Statut_Coach_IA: 'MODE_SOUTIEN', Date_debut_essai: today, Etape_onboarding: 'nom', Rappel_essai_envoye: false };
-    if (!f.Prenom_contact && !f['Prénom_contact'] && pname) upd.Prenom_contact = pname;
+    if (!f.Prenom_contact && pname) upd.Prenom_contact = pname;
     await patch(rec.id, upd);
   } else {
     const fields = {
@@ -126,20 +126,19 @@ async function runIntake(from, body, profileName, ctx = {}) {
       Statut_Coach_IA: 'MODE_SOUTIEN', Date_debut_essai: today, Etape_onboarding: 'nom',
     };
     if (pname) fields.Prenom_contact = pname;
-    const made = await core.atWrite('POST', core.atUrl(), fields);
+    const made = await core.couples.create(fields);
     ctx.recId = made && made.id;
   }
   return { handled: true, reply: T.welcome };
 }
 
 async function logExchange(recId, userText, reply, name) {
-  const url = `https://api.airtable.com/v0/${process_env('AIRTABLE_BASE_ID') || 'appoelLZhjYcrttEa'}/tblB1AFnEiYW9xonr`;
   const now = Date.now();
   const rows = [];
   if (String(userText || '').trim()) rows.push({ 'Lien couple': [recId], Message: String(userText).slice(0, 4000), Timestamp: new Date(now - 2000).toISOString(), Qui_a_parle: String(name || 'Utilisateur').slice(0, 60) });
   if (reply) rows.push({ 'Lien couple': [recId], Message: String(reply).slice(0, 4000), Timestamp: new Date(now).toISOString(), Qui_a_parle: 'Coach_IA' });
   for (const fields of rows) {
-    try { await core.at(url, { method: 'POST', body: JSON.stringify({ fields, typecast: true }) }); }
+    try { await core.createRow(core.BR.HIST(), fields); }
     catch (e) { console.error('[whatsapp-intake] historique:', e.message); }
   }
 }
@@ -166,7 +165,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json(out);
   } catch (e) {
     console.error('[whatsapp-intake]', e && e.message);
-    // en cas de panne Airtable : on ne laisse pas la personne sans réponse
+    // en cas de panne Baserow : on ne laisse pas la personne sans réponse
     return res.status(200).json({ handled: true, action: 'reply', reply: T.error });
   }
 };

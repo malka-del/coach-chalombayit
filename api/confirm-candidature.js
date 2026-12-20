@@ -41,8 +41,8 @@ module.exports = async function handler(req, res) {
       let cand = null;
       try { cand = (JSON.parse(f.Reponses_quiz || '{}') || {}).candidature || null; } catch (e) { /* ignore */ }
       if (!f.Candidature_fondateur) throw new Error('pas de candidature');
-      await core.atWrite('PATCH', core.atUrl(`/${rec.id}`), { Candidature_statut: 'A_appeler', Candidature_conjoint: 'oui' });
-      const prenom = f['Prenom_contact'] || f['Prénom_contact'] || '';
+      await core.couples.update(rec.id, { Candidature_statut: 'A_appeler', Candidature_conjoint: 'oui' });
+      const prenom = f.Prenom_contact || '';
       const c2 = { ...(cand || { duree: '', dispo: 'a_discuter', attentes: '' }), conjoint: 'oui' };
       try {
         await core.sendToMake(core.makePayload({

@@ -12,13 +12,13 @@
 ## Inscription au webinaire du 1er décembre (disponible dès maintenant)
 - Sur la carte « Programme complet hybride » du site : bouton **« Je m’inscris au webinaire »** (prénom, e-mail, principal défi et attentes facultatifs, case de consentement). Lien direct : `https://coach.chalombayitlelab.com/webinaire` → `/api/preinscription-webinaire`.
 - Jusqu'au **1er décembre 21h30** : webinaire et candidature sont proposés ensemble (accroche du quiz, case facultative dans le formulaire du quiz, page de résultat, carte de l'accueil). Ensuite, le webinaire disparaît tout seul et la candidature reste jusqu'au 27 décembre. Variables : `CANDIDATURE_START` / `CANDIDATURE_END` (serveur) et constantes `CAND_START`, `CAND_END`, `WEB_END` (`index.html`).
-- Chaque inscription : fiche Airtable créée ou mise à jour (`Webinaire_1dec` = coché, `Webinaire_date`), **mail de confirmation** à la personne (modèle `WEB_OK`, avec le lien Meet lu dans la variable Vercel `WEBINAIRE_MEET_URL` ; sans elle, le mail annonce que le lien suivra) et **alerte** à Alison. Filtre Airtable des inscrits : `Webinaire_1dec` coché. Source = `Webinaire` pour les nouvelles fiches.
-- À créer dans Airtable : `Webinaire_1dec` (case à cocher), `Webinaire_date` (date), `Webinaire_defi` et `Webinaire_attentes` (texte long ; sans eux, les réponses restent dans le mail d'alerte). Sans eux, l’inscription n'est pas perdue : l'alerte mail part quand même, avec la mention « non enregistré ».
+- Chaque inscription : fiche Baserow créée ou mise à jour (`Webinaire_1dec` = coché, `Webinaire_date`), **mail de confirmation** à la personne (modèle `WEB_OK`, avec le lien Meet lu dans la variable Vercel `WEBINAIRE_MEET_URL` ; sans elle, le mail annonce que le lien suivra) et **alerte** à Alison. Filtre Airtable des inscrits : `Webinaire_1dec` coché. Source = `Webinaire` pour les nouvelles fiches.
+- Dans Baserow : `Webinaire_1dec` (case à cocher) et `Webinaire_date` (date). Le défi est rangé dans `Defi_principal` et les attentes dans `Questions et commentaires` (elles figurent aussi dans le mail d'alerte). Sans eux, l’inscription n'est pas perdue : l'alerte mail part quand même, avec la mention « non enregistré ».
 - Variable facultative `WEBINAIRE_END` : fin des inscriptions (défaut 2026-12-01T21:30+01:00).
 - Les inscrits n'entrent pas dans la séquence J+3 / J+10 du quiz (elle exige une date et un profil de quiz).
 
-## À créer dans Airtable (table « Couples & CRM », noms exacts)
-`Candidature_fondateur` (case à cocher) · `Candidature_date` (date) · `Candidature_statut` (**texte sur une ligne** : `A_appeler`, `A_confirmer`, puis à la main `Appel_fait`, `Retenu`, `Offert`, `Refuse`) · `Candidature_conjoint`, `Candidature_duree`, `Candidature_dispo` (texte sur une ligne) · `Candidature_attentes` (texte long) · `Relance_cand_1`, `Relance_cand_2` (cases à cocher).
+## Champs Baserow (table « Couples & CRM », noms exacts)
+`Candidature_fondateur` (case à cocher) · `Candidature_date` (date) · `Candidature_statut` (**liste déroulante** : `A_appeler`, `A_confirmer`, puis à la main `Appel_fait`, `Retenu`, `Offert`, `Refuse`) · `Candidature_conjoint`, `Candidature_duree`, `Candidature_dispo` (texte sur une ligne) · `Candidature_attentes` (texte long) · `Relance_cand_1`, `Relance_cand_2` (cases à cocher).
 Si un champ manque, la candidature est quand même conservée dans `Reponses_quiz` (JSON, clé `candidature`) et l'alerte part.
 
 ## Présélection (manuelle)
@@ -32,7 +32,7 @@ Les candidats ne reçoivent **pas** le lien de réservation à la candidature : 
 - `CANDIDATURE_START` / `CANDIDATURE_END` (facultatif) : changer la fenêtre sans toucher au code (penser aussi aux constantes `CAND_START` / `CAND_END` dans `index.html`).
 
 ## Tests sur la préversion
-1. `?cand=1` : faire le quiz, candidater (conjoint « oui », puis « pas encore »), vérifier : écran résultat, ligne Airtable, e-mail de résultat avec bloc candidature, alerte reçue.
+1. `?cand=1` : faire le quiz, candidater (conjoint « oui », puis « pas encore »), vérifier : écran résultat, ligne Baserow, e-mail de résultat avec bloc candidature, alerte reçue.
 2. Refaire le quiz sans candidater, puis cliquer « Je candidate » sur la page de résultat.
 3. Lien de confirmation d'un e-mail « à confirmer » → statut `A_appeler` + e-mail avec le lien de réservation.
 4. `/api/cron-sequence?dry=1` (en-tête `Authorization: Bearer <CRON_SECRET>`) liste les relances (`CAND_R1`, `CAND_R2`).

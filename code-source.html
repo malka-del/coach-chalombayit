@@ -445,7 +445,7 @@
 </footer>
 
 <script>
-  const VERCEL_API_URL = "https://coach-chalombayit.vercel.app/api/sync-airtable";
+  const VERCEL_API_URL = "https://coach-chalombayit.vercel.app/api/sync-game";
 
   // BANQUE DE 75 QUESTIONS
   const CARDS_DATABASE = [
@@ -695,7 +695,7 @@
 
   async function returnToSetup() {
     if (sessionDataLog.length > 0) {
-      await syncAirtable('abandoned');
+      await syncGame('abandoned');
     }
     showScreen('setup-screen');
   }
@@ -704,10 +704,10 @@
     document.getElementById('end-questions-count').innerText = `Vous avez exploré ${sessionDataLog.length} question(s) lors de cette partie.`;
     document.getElementById('end-stats').innerText = `${p1.name} : ${p1.score} pt(s) | ${p2.name} : ${p2.score} pt(s)`;
     showScreen('end-screen');
-    await syncAirtable('completed');
+    await syncGame('completed');
   }
 
-  async function syncAirtable(status = 'completed') {
+  async function syncGame(status = 'completed') {
     if (isDataSynced || sessionDataLog.length === 0) return;
 
     const historiqueFormate = sessionDataLog.map((item, index) => {
