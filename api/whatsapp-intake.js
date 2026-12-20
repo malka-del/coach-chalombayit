@@ -94,7 +94,12 @@ async function runIntake(from, body, profileName, ctx = {}) {
       if (m) {
         const email = m[0].toLowerCase();
         const other = await core.findByEmail(email).catch(() => null);
-        if (other && other.id !== rec.id) {
+        const otherPhones = other ? ['Telephone_contact', 'Telephone_Mari', 'Telephone_Femme'].map((k) => String((other.fields || {})[k] || '').replace(/[\s()-]/g, '')).filter(Boolean) : [];
+        if (other && other.id !== rec.id && otherPhones.length && !otherPhones.includes(from)) {
+          // sécurité : cet e-mail est déjà rattaché à une fiche qui a un AUTRE numéro. On ne fusionne pas (sinon n'importe qui pourrait prendre la fiche de quelqu'un en tapant son e-mail) ; la coach tranchera.
+          const note = `E-mail déjà présent sur la fiche ${other.id} avec un autre numéro : fusion non faite (${email}, numéro ${from}).`;
+          await patch(rec.id, { Etape_onboarding: 'defi', 'Questions et commentaires': [String(f['Questions et commentaires'] || '').trim(), note].filter(Boolean).join('\n') });
+        } else if (other && other.id !== rec.id) {
           // cet e-mail a déjà une fiche (ex. quiz) : on y rattache le numéro et l'essai, la fiche WhatsApp est mise de côté
           ctx.recId = other.id;
           await patch(other.id, { Telephone_contact: from, Statut_Coach_IA: 'MODE_SOUTIEN', Date_debut_essai: f.Date_debut_essai || core.parisDate(), Etape_onboarding: 'defi', Rappel_essai_envoye: false });
