@@ -132,11 +132,11 @@ async function runIntake(from, body, profileName, ctx = {}) {
   return { handled: true, reply: T.welcome };
 }
 
-async function logExchange(recId, userText, reply, name) {
+async function logExchange(recId, userText, reply, name, phone) {
   const now = Date.now();
   const rows = [];
-  if (String(userText || '').trim()) rows.push({ 'Lien couple': [recId], Message: String(userText).slice(0, 4000), Timestamp: new Date(now - 2000).toISOString(), Qui_a_parle: String(name || 'Utilisateur').slice(0, 60) });
-  if (reply) rows.push({ 'Lien couple': [recId], Message: String(reply).slice(0, 4000), Timestamp: new Date(now).toISOString(), Qui_a_parle: 'Coach_IA' });
+  if (String(userText || '').trim()) rows.push({ 'Lien couple': [recId], Telephone_utilisateur: phone, Message: String(userText).slice(0, 4000), Timestamp: new Date(now - 2000).toISOString(), Qui_a_parle: String(name || 'Utilisateur').slice(0, 60) });
+  if (reply) rows.push({ 'Lien couple': [recId], Telephone_utilisateur: phone, Message: String(reply).slice(0, 4000), Timestamp: new Date(now).toISOString(), Qui_a_parle: 'Coach_IA' });
   for (const fields of rows) {
     try { await core.createRow(core.BR.HIST(), fields); }
     catch (e) { console.error('[whatsapp-intake] historique:', e.message); }
@@ -160,7 +160,7 @@ module.exports = async function handler(req, res) {
     const ctx = {};
     const out = await runIntake(from, body, b && b.profile_name, ctx);
     // on garde l'échange d'accueil dans l'historique : le Coach IA a ainsi du contexte (et une conversation à lire) dès le premier vrai message
-    if (out.handled && ctx.recId) await logExchange(ctx.recId, body, out.reply, ctx.name || (b && b.profile_name));
+    if (out.handled && ctx.recId) await logExchange(ctx.recId, body, out.reply, ctx.name || (b && b.profile_name), from);
     out.action = out.handled ? 'reply' : 'ai';
     return res.status(200).json(out);
   } catch (e) {
