@@ -225,6 +225,7 @@ const FID = Object.fromEntries([
   'Email_contact', 'Email_Mari', 'Email_Femme', 'Telephone_contact', 'Telephone_Mari', 'Telephone_Femme',
   'Date_quiz', 'Sequence_J3', 'Sequence_J10', 'Desinscrit', 'Webinaire_date', 'Webinaire_1dec',
   'Candidature_fondateur', 'Candidature_date', 'Relance_cand_1', 'Relance_cand_2', 'Date_debut_essai', 'MDP_Jeu', 'Rappel_essai_envoye',
+  'Seance_offerte_consentement', 'Seance_offerte_rappel_J3', 'Seance_offerte_rappel_J10', 'Seance_offerte_rappel_J29',
 ].map((n) => [n, n]));
 const HIST_FID = { Lien_couple: 'Lien couple' };
 

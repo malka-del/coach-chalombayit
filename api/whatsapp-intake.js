@@ -17,6 +17,7 @@
  */
 const crypto = require('crypto');
 const core = require('./_lib/core');
+const seance = require('./_lib/seance');
 
 const SITE = 'https://coach.chalombayitlelab.com';
 const T = {
@@ -72,6 +73,16 @@ async function runIntake(from, body, profileName, ctx = {}) {
 
   if (status === 'MODE_BILAN' || status === 'MODE_VIP') return { handled: false };
 
+  // séance offerte (sans effet tant que SEANCE_OFFERTE_ACTIVE n'est pas « 1 »)
+  const offered = await seance.handle(body, {
+    rec, phone: from, profileName,
+    startTrial: () => startTrial(rec, from, profileName, ctx),
+  });
+  if (offered) {
+    if (!ctx.recId) { const made = await findByPhone(from); ctx.recId = made && made.id; }
+    return offered;
+  }
+
   if (status === 'MODE_SOUTIEN') {
     const step = String(f.Etape_onboarding || '');
     if (!['nom', 'email', 'defi'].includes(step)) return { handled: false };
@@ -119,6 +130,13 @@ async function runIntake(from, body, profileName, ctx = {}) {
 
   // numéro inconnu ou pas encore activé
   if (!isYes(body)) return { handled: true, reply: T.invite };
+  return { handled: true, reply: await startTrial(rec, from, profileName, ctx) };
+}
+
+/* Démarre l'essai de 7 jours (fiche créée ou mise à jour) et renvoie le message d'accueil. */
+async function startTrial(rec, from, profileName, ctx = {}) {
+  const f = (rec && rec.fields) || {};
+  if (String(f.Statut_Coach_IA || '') === 'MODE_SOUTIEN' || f.Date_debut_essai) return 'Votre essai a déjà été activé 🌿';
   const today = core.parisDate();
   const pname = String(profileName || '').trim().slice(0, 60);
   if (rec) {
@@ -134,7 +152,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
     const made = await core.couples.create(fields);
     ctx.recId = made && made.id;
   }
-  return { handled: true, reply: T.welcome };
+  return T.welcome;
 }
 
 async function logExchange(recId, userText, reply, name, phone) {
@@ -162,6 +180,11 @@ module.exports = async function handler(req, res) {
   const body = String((b && b.body) || '').slice(0, 4000);
 
   try {
+    // Make renvoie ici la réponse du coach pendant une séance offerte : nettoyage et détection de fin.
+    if (b && b.coach_reply) {
+      const done = await seance.finish(b.coach_reply, await findByPhone(from));
+      return res.status(200).json({ ...done, action: 'reply' });
+    }
     const ctx = {};
     const out = await runIntake(from, body, b && b.profile_name, ctx);
     // on garde l'échange d'accueil dans l'historique : le Coach IA a ainsi du contexte (et une conversation à lire) dès le premier vrai message

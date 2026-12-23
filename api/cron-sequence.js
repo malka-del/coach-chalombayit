@@ -13,6 +13,7 @@
  * Test à blanc : /api/cron-sequence?dry=1 (liste ce qui serait envoyé, n'envoie rien).
  */
 const core = require('./_lib/core');
+const seance = require('./_lib/seance');
 
 const STEPS = [
   { etape: 'J3',  flag: 'Sequence_J3',  min: 3,  max: 6 },
@@ -23,6 +24,10 @@ const STEPS = [
   // (uniquement pendant la période de candidature : voir candOpen)
   { etape: 'CAND_R1', flag: 'Relance_cand_1', min: 3, max: 12, cand: true },
   { etape: 'CAND_R2', flag: 'Relance_cand_2', min: 2, max: 30, cand: true, notBefore: '2026-12-23' },
+  // Séance offerte non démarrée : rappels après le OUI (date limite = OUI + 30 jours).
+  { etape: 'SO_J3',  flag: 'Seance_offerte_rappel_J3',  min: 3,  max: 6,  seance: true },
+  { etape: 'SO_J10', flag: 'Seance_offerte_rappel_J10', min: 10, max: 14, seance: true },
+  { etape: 'SO_J29', flag: 'Seance_offerte_rappel_J29', min: 29, max: 29, seance: true },
 ];
 const MAX_PER_RUN = 100;
 
@@ -43,7 +48,8 @@ module.exports = async function handler(req, res) {
   for (const step of STEPS) {
     if (step.cand && !core.candOpen()) continue; // hors période de candidature : aucune relance
     if (step.notBefore && core.parisDate() < step.notBefore) continue;
-    const dateField = step.cand ? 'Candidature_date' : step.trial ? 'Date_debut_essai' : 'Date_quiz';
+    if (step.seance && !seance.active()) continue;
+    const dateField = step.seance ? 'Seance_offerte_consentement' : step.cand ? 'Candidature_date' : step.trial ? 'Date_debut_essai' : 'Date_quiz';
     let records = [];
     try {
       // filtres serveur simples ; les règles fines (statut, délai en jours) sont appliquées ensuite ici
@@ -54,6 +60,7 @@ module.exports = async function handler(req, res) {
         const f = r.fields || {};
         const d = core.daysSince(f[dateField]);
         if (d === null || d < step.min || d > step.max) return false;
+        if (step.seance) return (!f.Seance_offerte_statut || f.Seance_offerte_statut === 'Choisie') && !!f.Email_contact;
         if (step.cand) return f.Candidature_statut === 'A_confirmer' && !!f.Email_contact;
         if (step.trial) return f.Statut_Coach_IA === 'MODE_SOUTIEN' && !!f.Email_contact;
         return !!f.Profil_Quiz && f.Statut_Client === 'Prospect';
@@ -69,7 +76,7 @@ module.exports = async function handler(req, res) {
       const f = rec.fields || {};
       const email = pick(f, ['Email_contact', 'Email_Femme', 'Email_Mari']).toLowerCase();
       const prenom = pick(f, ['Prenom_contact', 'Prenom_Femme', 'Prenom_Mari']) || 'Bonjour';
-      const profile = step.cand ? { code: 'cand', label: 'Candidature' } : step.trial ? { code: 'essai', label: 'Essai Coach IA' } : core.profileFromCrm(f.Profil_Quiz);
+      const profile = step.seance ? { code: 'seance', label: 'Séance offerte' } : step.cand ? { code: 'cand', label: 'Candidature' } : step.trial ? { code: 'essai', label: 'Essai Coach IA' } : core.profileFromCrm(f.Profil_Quiz);
       const score = Number(f.Score_quiz);
       if (!email || !profile) { summary.skipped.push({ id: rec.id, etape: step.etape, why: 'email ou profil manquant' }); continue; }
       if (dry) { summary.sent.push({ etape: step.etape, email, profil: profile.code }); continue; }

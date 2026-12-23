@@ -31,6 +31,7 @@ const HEADERS = {
   agile:   { from: '#B8860B', to: '#8C6512', accent: '#F472B6' },
   urgence: { from: '#0E7490', to: '#155E75', accent: '#A5F3FC' }, // teintes apaisantes, pas de rouge
   essai:   { from: '#B8860B', to: '#8C6512', accent: '#38BDF8' },
+  seance:  { from: '#B8860B', to: '#8C6512', accent: '#38BDF8' },
   cand:    { from: '#9D174D', to: '#6B1D4A', accent: '#FBCFE8' },
   web:     { from: '#9D174D', to: '#6B1D4A', accent: '#FBCFE8' },
 };
@@ -47,7 +48,24 @@ function webinaireLien() {
   ];
 }
 
+/* Rappels de la séance offerte non démarrée (J+3, J+10, J+29 après le OUI). */
+function rappelSeance(etape) {
+  const c = {
+    SO_J3: ['Votre séance offerte vous attend', 'Trouvez un moment à deux', "Vous avez dit oui à votre séance de couple offerte. Choisissez un moment calme, à deux, puis écrivez-moi sur WhatsApp. Elle peut se faire en plusieurs fois."],
+    SO_J10: ['Et si c\'était ce soir ?', 'Même vingt minutes comptent', "Votre séance offerte n'a pas encore commencé. Vous pouvez faire une première partie maintenant et la reprendre plus tard."],
+    SO_J29: ['Dernier jour ou presque', 'Votre séance offerte se termine', "Le délai de 30 jours de votre séance offerte arrive à son terme. Écrivez-moi dès aujourd'hui sur WhatsApp pour en profiter."],
+  }[etape];
+  if (!c) return null;
+  return {
+    subject: c[0], pre: c[2], kicker: 'Votre séance offerte', title: c[0], sub: c[1],
+    reason: 'Vous recevez cet e-mail parce que vous avez demandé une séance offerte sur WhatsApp.',
+    blocks: [{ p: c[2] }, { card: true, accent: 'green', kicker: 'Sur WhatsApp', title: 'Reprendre là où vous en êtes',
+      desc: 'Écrivez SÉANCE, puis PRÊT quand vous êtes ensemble.', label: '💬 Ouvrir WhatsApp →', href: 'https://wa.me/33974997226?text=S%C3%89ANCE' }],
+  };
+}
+
 function content(profil, etape, ctx) {
+  if (profil === 'seance') return rappelSeance(etape);
   const book = { card: true, accent: 'gold', kicker: 'Maintenance préventive', title: 'Chalom Bayit, Le LIVRE (54 défis)',
     desc: "54 défis hebdomadaires inspirés de la Paracha et alliés aux méthodes Agile : un rituel de 10 minutes par semaine pour entretenir et réaligner votre couple, un Chabbat à la fois.",
     label: '👉 Commander le livre sur Amazon →', href: ctx.bookUrl };
