@@ -8,6 +8,7 @@
  *
  * Retour : null (le parcours habituel continue) | { handled:true, reply } | { handled:false, seance, seance_doc }
  */
+const crypto = require('crypto');
 const core = require('./core');
 
 const SITE = 'https://coach.chalombayitlelab.com';
@@ -48,6 +49,12 @@ const T = {
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+/* Jeu « Code Source du Couple » (séance Mise à jour) : le code est créé ici et rangé dans MDP_Jeu, jamais inventé par l'IA. */
+const GAME_URL = `${SITE}/code-source.html`;
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
+const gameText = (code) => `Pendant la séance, vous jouerez au Code Source du Couple sur le site : ${GAME_URL}\nVotre code d'accès : ${code}\nChoisissez 5, 10 ou 15 questions, puis revenez ici.`;
+
 const active = () => process.env.SEANCE_OFFERTE_ACTIVE === '1';
 const isTrigger = (n) => n === 'couple' || n === 'seance offerte' || n === 'seance';
 const parseOffer = (n) => (n === 'oui les deux' ? 'both' : n === 'oui seance' || n === 'oui la seance' ? 'seance' : n === 'oui essai' || n === 'oui l essai' ? 'trial' : null);
@@ -93,9 +100,20 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
     return reply(T.expired);
   }
 
+  // message « séance prête », avec le lien et le code du jeu pour la Mise à jour
+  const gameCode = async () => {
+    if (f.MDP_Jeu) return f.MDP_Jeu;
+    const code = newCode();
+    await set({ MDP_Jeu: code });
+    f.MDP_Jeu = code;
+    return code;
+  };
+  const ready = async (s) => (s.code === 'Mise_a_jour' ? `${T.ready(s)}\n\n${gameText(await gameCode())}` : T.ready(s));
+
   // séance en cours : Make prend le prompt de la séance choisie
   if (statut === 'En_cours') {
     const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
+    if (s && s.code === 'Mise_a_jour' && n === 'code') return reply(gameText(await gameCode()));
     return s ? { handled: false, seance: s.code, seance_doc: s.doc } : null;
   }
 
@@ -128,13 +146,13 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
     if (!statut) { await set({ Seance_offerte_etape: 'liste' }); return reply(T.choose); }
     const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
     if (!f.Email_contact) { await set({ Seance_offerte_etape: 'email' }); return reply(T.email); }
-    await set({ Seance_offerte_etape: 'pret' }); return reply(T.ready(s));
+    await set({ Seance_offerte_etape: 'pret' }); return reply(await ready(s));
   }
   if (etape === 'liste') {
     const s = parseSession(body);
     if (!s) return mode === 'MODE_SOUTIEN' ? null : reply(T.choose);
     await set({ Seance_offerte_choix: s.code, Seance_offerte_statut: 'Choisie', Seance_offerte_etape: f.Email_contact ? 'pret' : 'email' });
-    return reply(f.Email_contact ? T.ready(s) : T.email);
+    return reply(f.Email_contact ? await ready(s) : T.email);
   }
   const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
   if (etape === 'email' && s) {
@@ -144,14 +162,14 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
     const other = await core.findByEmail(email).catch(() => null);
     if (other && other.id !== rec.id && ['Terminee', 'Expiree', 'En_cours'].includes((other.fields || {}).Seance_offerte_statut)) return reply(T.used);
     await set({ Email_contact: email, Seance_offerte_etape: 'pret' });
-    return reply(T.ready(s));
+    return reply(await ready(s));
   }
   if (etape === 'pret' && s) {
     if (n === 'pret' || n === 'prets' || n === 'nous sommes prets') {
       await set({ Seance_offerte_statut: 'En_cours', Seance_offerte_demarrage: now.toISOString(), Seance_offerte_etape: '' });
       return { handled: false, seance: s.code, seance_doc: s.doc };
     }
-    return mode === 'MODE_SOUTIEN' ? null : reply(T.ready(s));
+    return mode === 'MODE_SOUTIEN' ? null : reply(await ready(s));
   }
   return null;
 }
