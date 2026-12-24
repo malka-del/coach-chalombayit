@@ -55,6 +55,18 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
 const gameText = (code) => `Pendant la séance, vous jouerez au Code Source du Couple sur le site : ${GAME_URL}\nVotre code d'accès : ${code}\nChoisissez 5, 10 ou 15 questions, puis revenez ici.`;
 
+/* Parties jouées avec le code du couple depuis le début de la séance, pour que le coach s'appuie sur les vraies réponses. */
+async function gameResults(code, since) {
+  if (!code) return '';
+  try {
+    const { rows } = await core.listRows(core.BR.JEU(), { size: 5, orderBy: '-Date', filters: core.fAnd(core.fEq('MDP_Jeu', code)) });
+    const from = since ? Date.parse(since) - 60000 : 0;
+    return rows.map((r) => r.fields || {}).filter((g) => !from || Date.parse(g.Date) >= from).reverse()
+      .map((g) => `Partie du ${String(g.Date).slice(0, 10)} : ${g['Prénom P1']} ${g['Score P1']} pt(s), ${g['Prénom P2']} ${g['Score P2']} pt(s)\n${g['Détails Réponses'] || ''}`)
+      .join('\n\n').slice(-12000);
+  } catch (e) { console.error('[seance] résultats du jeu:', e.message); return ''; }
+}
+
 const active = () => process.env.SEANCE_OFFERTE_ACTIVE === '1';
 const isTrigger = (n) => n === 'couple' || n === 'seance offerte' || n === 'seance';
 const parseOffer = (n) => (n === 'oui les deux' ? 'both' : n === 'oui seance' || n === 'oui la seance' ? 'seance' : n === 'oui essai' || n === 'oui l essai' ? 'trial' : null);
@@ -114,7 +126,9 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   if (statut === 'En_cours') {
     const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
     if (s && s.code === 'Mise_a_jour' && n === 'code') return reply(gameText(await gameCode()));
-    return s ? { handled: false, seance: s.code, seance_doc: s.doc } : null;
+    if (!s) return null;
+    const jeu = s.code === 'Mise_a_jour' ? await gameResults(f.MDP_Jeu, f.Seance_offerte_demarrage) : '';
+    return { handled: false, seance: s.code, seance_doc: s.doc, jeu };
   }
 
   const offer = parseOffer(n);
