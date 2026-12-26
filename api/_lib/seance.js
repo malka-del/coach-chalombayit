@@ -40,7 +40,8 @@ const T = {
   choose: `Voici les séances. Répondez avec le numéro de votre choix (une seule séance, choisie une fois pour toutes) :\n\n${list()}`,
   email: `C'est noté ✨ Pour vous envoyer les rappels, j'ai besoin de votre adresse e-mail.`,
   badEmail: `Je n'ai pas reconnu une adresse e-mail. Pouvez-vous me l'écrire, par exemple prenom@exemple.com ?`,
-  ready: (s) => `Votre séance offerte : ${s.label}.\n\nElle se fait à deux, en une ou plusieurs fois. Quand vous êtes ensemble, écrivez PRÊT.`,
+  ready: (s) => `Votre séance offerte : ${s.label}.\n\nElle se fait à deux, en une ou plusieurs fois. Installez-vous ensemble autour d'un même téléphone : toute la séance se fera sur celui-ci. Quand vous y êtes, écrivez PRÊT.`,
+  elsewhere: `Votre séance offerte se déroule sur l'autre téléphone du couple 🌿 Retrouvez-vous ensemble autour de celui-ci pour la continuer.`,
   closed: `L'offre de séance offerte est terminée. Vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
   used: `Votre séance offerte a déjà été utilisée. Pour la suite, vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
   expired: `Le délai de 30 jours pour votre séance offerte est passé. Vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
@@ -106,13 +107,17 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   const open = core.parisDate(now) <= LAST_DAY;
   const late = !!f.Seance_offerte_limite && now > new Date(f.Seance_offerte_limite);
 
+  const offer = parseOffer(n);
+
   // questionnaire après la séance
   if (statut === 'Terminee') {
-    const q = /^q([1-6])$/.exec(etape);
-    if (q && !f.Seance_offerte_questionnaire) {
+    // « q2@+336… » : le questionnaire reste sur le téléphone de la séance
+    const q = /^q([1-6])(?:@(.+))?$/.exec(etape);
+    if (q && (!q[2] || q[2] === phone) && !f.Seance_offerte_questionnaire) {
+      const at = q[2] ? `@${q[2]}` : '';
       const i = Number(q[1]);
       const answers = [String(f.Seance_offerte_reponses || ''), `Q${i}. ${String(body).trim().slice(0, 800)}`].filter(Boolean).join('\n');
-      if (i < QUESTIONS.length) { await set({ Seance_offerte_reponses: answers, Seance_offerte_etape: `q${i + 1}` }); return reply(QUESTIONS[i]); }
+      if (i < QUESTIONS.length) { await set({ Seance_offerte_reponses: answers, Seance_offerte_etape: `q${i + 1}${at}` }); return reply(QUESTIONS[i]); }
       await set({ Seance_offerte_reponses: answers, Seance_offerte_etape: '', Seance_offerte_questionnaire: true });
       return reply(T.thanks);
     }
@@ -133,11 +138,17 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
     const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
     if (s && s.code === 'Mise_a_jour' && n === 'code') return reply(gameText(await gameCode()));
     if (!s) return null;
+    // « tel:+336… » : la séance a lieu sur un seul téléphone ; l'autre garde sa conversation privée
+    const host = etape.startsWith('tel:') ? etape.slice(4) : '';
+    if (host && host !== phone) {
+      if (offer === 'trial') return reply(await startTrial());
+      return mode === 'MODE_SOUTIEN' && !isTrigger(n) && offer !== 'seance' ? null : reply(T.elsewhere);
+    }
+    if (!host) await set({ Seance_offerte_etape: `tel:${phone}` });
     const jeu = s.code === 'Mise_a_jour' ? await gameResults(f.MDP_Jeu, f.Seance_offerte_demarrage) : '';
     return { handled: false, seance: s.code, seance_doc: s.doc, jeu };
   }
 
-  const offer = parseOffer(n);
   if (!consent) {
     if (isTrigger(n)) return reply(open ? T.offer : T.closed);
     if (!offer) return null;
@@ -186,7 +197,7 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   }
   if (etape === 'pret' && s) {
     if (n === 'pret' || n === 'prets' || n === 'nous sommes prets') {
-      await set({ Seance_offerte_statut: 'En_cours', Seance_offerte_demarrage: now.toISOString(), Seance_offerte_etape: '' });
+      await set({ Seance_offerte_statut: 'En_cours', Seance_offerte_demarrage: now.toISOString(), Seance_offerte_etape: `tel:${phone}` });
       return { handled: false, seance: s.code, seance_doc: s.doc };
     }
     return mode === 'MODE_SOUTIEN' ? null : reply(await ready(s));
@@ -205,7 +216,8 @@ async function finish(coachReply, rec) {
   const block = /<<<ETAT_DEBUT>>>([\s\S]*?)<<<ETAT_FIN>>>/.exec(text);
   const done = !!block && /Statut\s*=\s*TERMIN[EÉ]E/i.test(block[1]);
   if (!active() || !done || !rec || (rec.fields || {}).Seance_offerte_statut !== 'En_cours') return { handled: true, reply, question: '' };
-  await core.couples.update(rec.id, { Seance_offerte_statut: 'Terminee', Seance_offerte_etape: 'q1' });
+  const step = String(rec.fields.Seance_offerte_etape || '');
+  await core.couples.update(rec.id, { Seance_offerte_statut: 'Terminee', Seance_offerte_etape: step.startsWith('tel:') ? `q1@${step.slice(4)}` : 'q1' });
   return { handled: true, reply, question: `Merci pour cette séance 🌿 J'ai quelques questions rapides pour améliorer le Coach.\n\n${QUESTIONS[0]}` };
 }
 
