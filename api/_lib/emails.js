@@ -71,12 +71,12 @@ function suiteSeance(ctx) {
     ? "Avec le Coach IA (payant) : le programme couples fondateurs, sur candidature jusqu'au 27 décembre (249 € au tarif de lancement, avec 5 séances complémentaires avec le Coach IA et 2 visios avec moi), ou à la séance. Vous pouvez aussi me retrouver en visio."
     : "Avec le Coach IA (payant), à la séance, ou en visio avec moi.";
   return {
-    subject: 'Votre séance à deux : votre avis, et la suite', pre: 'Six questions rapides, et la prochaine étape.',
-    kicker: 'Votre séance offerte', title: 'Comment c\'était ?', sub: 'Six questions, quelques minutes',
+    subject: 'Votre séance à deux : votre avis, et la suite', pre: 'Sept questions rapides, et la prochaine étape.',
+    kicker: 'Votre séance offerte', title: 'Comment c\'était ?', sub: 'Sept questions, quelques minutes',
     reason: 'Vous recevez cet e-mail parce que vous avez fait une séance offerte sur WhatsApp.',
     blocks: [
       { p: "Merci d'avoir pris ce temps à deux. Vos réponses m'aident à améliorer le Coach." },
-      { card: true, accent: 'pink', kicker: 'Votre retour', title: 'Le questionnaire', desc: "Six questions. Rien n'est publié sans votre accord.", label: '✍️ Répondre au questionnaire →', href: ctx.questionnaireUrl },
+      { card: true, accent: 'pink', kicker: 'Votre retour', title: 'Le questionnaire', desc: "Sept questions. Rien n'est publié sans votre accord.", label: '✍️ Répondre au questionnaire →', href: ctx.questionnaireUrl },
       { sep: true },
       { p: "**Pour garder l'élan**, je vous conseille une prochaine séance environ deux semaines après la première." },
       { p: offres },

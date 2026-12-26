@@ -1,6 +1,6 @@
 'use strict';
 /**
- * GET  /api/seance-questionnaire?r=<ligne>&t=<signature>  → le questionnaire (6 questions)
+ * GET  /api/seance-questionnaire?r=<ligne>&t=<signature>  → le questionnaire (7 questions)
  * POST même adresse                                       → enregistre les réponses, une seule fois
  * Le lien signé est envoyé par e-mail 3 jours après la séance offerte (cron-sequence).
  */
@@ -19,6 +19,7 @@ const page = (title, body) => `<!DOCTYPE html><html lang="fr"><head><meta charse
  label{display:block;margin:22px 0 8px;white-space:pre-line}
  textarea{width:100%;box-sizing:border-box;min-height:90px;border-radius:12px;border:1px solid #3a3d4f;background:#15171f;color:#F0EDE6;padding:12px;font:1rem Inter,system-ui,sans-serif}
  p{color:#B7BCD0}
+ label.o{display:inline-block;margin:0 24px 0 0}
  button{margin-top:26px;background:#E845A8;color:#fff;border:0;border-radius:100px;padding:14px 28px;font:700 .95rem Inter,system-ui,sans-serif;cursor:pointer}
  a{color:#E2C266;word-break:break-word}
 </style></head><body><main>${body}</main></body></html>`;
@@ -51,9 +52,11 @@ module.exports = async function handler(req, res) {
         return res.status(200).send(thanks());
       }
     }
-    return res.status(200).send(page('Votre avis', `<h1>Votre avis sur la séance</h1><p>Six questions, à remplir à deux ou seul(e). Vous pouvez en laisser de côté. Rien n'est publié sans votre accord.</p>
+    return res.status(200).send(page('Votre avis', `<h1>Votre avis sur la séance</h1><p>Sept questions, à remplir à deux ou seul(e). Vous pouvez en laisser de côté. Rien n'est publié sans votre accord.</p>
 <form method="POST" action="?r=${id}&t=${encodeURIComponent(token)}">
-${seance.QUESTIONS.map((q, i) => `<label for="q${i + 1}">${i + 1}. ${esc(q)}</label><textarea id="q${i + 1}" name="q${i + 1}" maxlength="800"></textarea>`).join('\n')}
+${seance.QUESTIONS.map((q, i) => (i + 1 === seance.SHARE_QUESTION
+  ? `<label>${i + 1}. ${esc(q)}</label>${['Oui', 'Non'].map((v) => `<label class="o"><input type="radio" name="q${i + 1}" value="${v}"> ${v}</label>`).join('')}`
+  : `<label for="q${i + 1}">${i + 1}. ${esc(q)}</label><textarea id="q${i + 1}" name="q${i + 1}" maxlength="800"></textarea>`)).join('\n')}
 <button type="submit">Envoyer mes réponses</button></form>`));
   } catch (e) {
     console.error('[seance-questionnaire]', e.message);

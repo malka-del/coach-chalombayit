@@ -31,6 +31,7 @@ const QUESTIONS = [
   `Combien seriez-vous prêts à payer pour une séance de coaching animée par l'IA ?\n1. Je ne paierais pas\n2. Moins de 10 €\n3. 10 à 20 €\n4. 21 à 35 €\n5. 36 à 49 €\n6. Plus de 49 €`,
   `Souhaitez-vous poursuivre le coaching ?\n1. Oui, avec le Coach IA\n2. Oui, avec un humain\n3. Oui, avec les deux\n4. Non, une séance nous a suffi\n5. Non, autre (précisez)`,
   `Avez-vous un commentaire libre à nous laisser ?`,
+  `Êtes-vous d'accord pour partager votre expérience de manière anonyme, afin d'encourager d'autres couples à faire un coaching de couple ?`,
 ];
 
 /* Fin de séance : proposer la suite. L'offre couples fondateurs n'est citée que tant que les candidatures sont ouvertes. */
@@ -40,6 +41,8 @@ const nextSteps = (now = Date.now()) => {
     : `• à la séance`;
   return `Pour garder l'élan, je vous conseille une prochaine séance dans deux semaines 🌿\n\nAvec le Coach IA (payant) :\n${founders}\n\nOu en visio avec Alison Malka.\n\nPour réserver : en message privé sur Instagram (@ChalomBayit_LeLAB), par le formulaire de contact https://form.jotform.com/253446337227358 ou sur ${SITE}`;
 };
+
+const SHARE_QUESTION = 7; // réponse Oui / Non dans le formulaire
 
 const list = () => SESSIONS.map((s, i) => `${i + 1}. ${s.label}`).join('\n');
 const T = {
@@ -231,4 +234,4 @@ async function finish(coachReply, rec) {
   return { handled: true, reply, question: `${nextSteps()}\n\n———\n\nMerci pour cette séance 🌿 Dans 3 jours, je vous enverrai par e-mail un court questionnaire pour améliorer le Coach.` };
 }
 
-module.exports = { nextSteps, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };
+module.exports = { SHARE_QUESTION, nextSteps, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };
