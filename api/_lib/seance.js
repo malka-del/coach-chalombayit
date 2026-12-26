@@ -34,13 +34,11 @@ const QUESTIONS = [
   `Êtes-vous d'accord pour partager votre expérience de manière anonyme, afin d'encourager d'autres couples à faire un coaching de couple ?`,
 ];
 
-/* Fin de séance : proposer la suite. L'offre couples fondateurs n'est citée que tant que les candidatures sont ouvertes. */
-const nextSteps = (now = Date.now()) => {
-  const founders = core.candOpen(now)
-    ? `• le programme couples fondateurs, sur candidature jusqu'au 27 décembre : 249 € au tarif de lancement, avec 5 séances complémentaires avec le Coach IA et 2 visios avec Alison Malka\n• ou à la séance`
-    : `• à la séance`;
-  return `Pour garder l'élan, je vous conseille une prochaine séance dans deux semaines 🌿\n\nAvec le Coach IA (payant) :\n${founders}\n\nOu en visio avec Alison Malka.\n\nPour réserver : en message privé sur Instagram (@ChalomBayit_LeLAB), par le formulaire de contact https://form.jotform.com/253446337227358 ou sur ${SITE}`;
-};
+/* Fin de séance : d'abord la visio (réservation sur le site), puis les autres options en contact direct, sans candidature. */
+const BOOKING_URL = `${SITE}/#accompagnements`;
+const INSTA_URL = 'https://www.instagram.com/chalombayit_lelab/';
+const FORM_URL = 'https://form.jotform.com/253446337227358';
+const nextSteps = () => `Pour garder l'élan, je vous conseille une prochaine séance dans deux semaines 🌿\n\nEn visio avec Alison Malka, prenez rendez-vous sur le site : ${BOOKING_URL}\n\nPour les autres options, sans candidature :\n• le programme hybride au tarif de lancement de 249 € : 5 séances complémentaires avec le Coach IA et 2 visios avec Alison Malka\n• ou une séance à l'unité avec le Coach IA (payante)\n\nContactez-moi directement :\nInstagram : ${INSTA_URL}\nFormulaire de contact : ${FORM_URL}`;
 
 const SHARE_QUESTION = 7; // réponse Oui / Non dans le formulaire
 
@@ -234,4 +232,4 @@ async function finish(coachReply, rec) {
   return { handled: true, reply, question: `${nextSteps()}\n\n———\n\nMerci pour cette séance 🌿 Dans 3 jours, je vous enverrai par e-mail un court questionnaire pour améliorer le Coach.` };
 }
 
-module.exports = { SHARE_QUESTION, nextSteps, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };
+module.exports = { BOOKING_URL, INSTA_URL, FORM_URL, SHARE_QUESTION, nextSteps, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };

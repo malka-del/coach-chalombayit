@@ -66,10 +66,7 @@ function rappelSeance(etape) {
 
 /* 3 jours après la séance offerte : questionnaire + proposition de prochaine séance (mêmes offres que sur WhatsApp). */
 function suiteSeance(ctx) {
-  const { candOpen } = require('./core');
-  const offres = candOpen()
-    ? "Avec le Coach IA (payant) : le programme couples fondateurs, sur candidature jusqu'au 27 décembre (249 € au tarif de lancement, avec 5 séances complémentaires avec le Coach IA et 2 visios avec moi), ou à la séance. Vous pouvez aussi me retrouver en visio."
-    : "Avec le Coach IA (payant), à la séance, ou en visio avec moi.";
+  const { BOOKING_URL, INSTA_URL, FORM_URL } = require('./seance');
   return {
     subject: 'Votre séance à deux : votre avis, et la suite', pre: 'Sept questions rapides, et la prochaine étape.',
     kicker: 'Votre séance offerte', title: 'Comment c\'était ?', sub: 'Sept questions, quelques minutes',
@@ -79,8 +76,10 @@ function suiteSeance(ctx) {
       { card: true, accent: 'pink', kicker: 'Votre retour', title: 'Le questionnaire', desc: "Sept questions. Rien n'est publié sans votre accord.", label: '✍️ Répondre au questionnaire →', href: ctx.questionnaireUrl },
       { sep: true },
       { p: "**Pour garder l'élan**, je vous conseille une prochaine séance environ deux semaines après la première." },
-      { p: offres },
-      { card: true, accent: 'blue', kicker: 'Réserver', title: 'Votre prochaine séance', desc: 'Par le formulaire de contact, sur le site, ou en message privé sur Instagram (@ChalomBayit_LeLAB).', label: '📅 Me contacter →', href: 'https://form.jotform.com/253446337227358' },
+      { card: true, accent: 'blue', kicker: 'Avec moi', title: 'Une séance en visio', desc: 'Choisissez votre créneau depuis le site.', label: '📅 Prendre rendez-vous →', href: BOOKING_URL },
+      { p: "**Les autres options**, sans candidature :\n• le programme hybride au tarif de lancement de 249 € : 5 séances complémentaires avec le Coach IA et 2 visios avec moi\n• ou une séance à l'unité avec le Coach IA (payante)\nContactez-moi directement :" },
+      { card: true, accent: 'pink', kicker: 'En message privé', title: 'Sur Instagram', desc: '@chalombayit_lelab', label: '💬 M\'écrire sur Instagram →', href: INSTA_URL },
+      { card: true, accent: 'gold', kicker: 'Par écrit', title: 'Formulaire de contact', desc: 'Je vous réponds personnellement.', label: '✉️ Ouvrir le formulaire →', href: FORM_URL },
     ],
   };
 }
