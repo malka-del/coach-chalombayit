@@ -79,6 +79,18 @@ function parseSession(body) {
 }
 const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
 
+async function ensureCode(rec) {
+  const f = rec.fields || (rec.fields = {});
+  if (f.MDP_Jeu) return f.MDP_Jeu;
+  const code = newCode();
+  await core.couples.update(rec.id, { MDP_Jeu: code });
+  f.MDP_Jeu = code;
+  return code;
+}
+
+/* Le coach écrit ce repère au moment du jeu (séance Mise à jour) : il est remplacé ici par le lien et le code. */
+const GAME_MARK = /\\?\[\\?\[?\s*LIEN(?:\\?_| )JEU\s*\\?\]\\?\]?/gi;
+
 /* Effets : { rec, phone, profileName, startTrial() } ; startTrial crée ou met à jour l'essai et renvoie le message d'accueil. */
 async function handle(body, { rec, phone, profileName, startTrial, now = new Date() }) {
   if (!active()) return null;
@@ -113,14 +125,8 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   }
 
   // message « séance prête », avec le lien et le code du jeu pour la Mise à jour
-  const gameCode = async () => {
-    if (f.MDP_Jeu) return f.MDP_Jeu;
-    const code = newCode();
-    await set({ MDP_Jeu: code });
-    f.MDP_Jeu = code;
-    return code;
-  };
-  const ready = async (s) => (s.code === 'Mise_a_jour' ? `${T.ready(s)}\n\n${gameText(await gameCode())}` : T.ready(s));
+  const gameCode = () => ensureCode(rec);
+  const ready = async (s) => T.ready(s);
 
   // séance en cours : Make prend le prompt de la séance choisie
   if (statut === 'En_cours') {
@@ -191,7 +197,11 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
 /* Appelé par Make avec la réponse du coach : retire le bloc d'état et, si la séance est terminée, ouvre le questionnaire. */
 async function finish(coachReply, rec) {
   const text = String(coachReply || '');
-  const reply = text.replace(/<<<ETAT_DEBUT>>>[\s\S]*?(<<<ETAT_FIN>>>|$)/g, '').trim();
+  let reply = text.replace(/<<<ETAT_DEBUT>>>[\s\S]*?(<<<ETAT_FIN>>>|$)/g, '').trim();
+  if (reply.search(GAME_MARK) !== -1) {
+    const game = rec && (rec.fields || {}).Seance_offerte_choix === 'Mise_a_jour' ? gameText(await ensureCode(rec)) : '';
+    reply = reply.replace(GAME_MARK, () => game).trim();
+  }
   const block = /<<<ETAT_DEBUT>>>([\s\S]*?)<<<ETAT_FIN>>>/.exec(text);
   const done = !!block && /Statut\s*=\s*TERMIN[EÉ]E/i.test(block[1]);
   if (!active() || !done || !rec || (rec.fields || {}).Seance_offerte_statut !== 'En_cours') return { handled: true, reply, question: '' };
