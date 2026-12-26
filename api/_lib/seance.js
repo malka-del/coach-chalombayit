@@ -27,7 +27,7 @@ const SESSIONS = [
 const QUESTIONS = [
   `Qu'est-ce qui vous a le plus aidés ?`,
   `Qu'est-ce qui vous a gênés ?`,
-  `Recommanderiez-vous cette séance à un couple proche, et avec quels mots ? (rien ne sera publié sans votre accord)`,
+  `Recommanderiez-vous cette séance à un couple proche, et avec quels mots ?`,
   `Combien seriez-vous prêts à payer pour une séance de coaching animée par l'IA ?\n1. Je ne paierais pas\n2. Moins de 10 €\n3. 10 à 20 €\n4. 21 à 35 €\n5. 36 à 49 €\n6. Plus de 49 €`,
   `Souhaitez-vous poursuivre le coaching ?\n1. Oui, avec le Coach IA\n2. Oui, avec un humain\n3. Oui, avec les deux\n4. Non, une séance nous a suffi\n5. Non, autre (précisez)`,
   `Avez-vous un commentaire libre à nous laisser ?`,
@@ -38,7 +38,7 @@ const QUESTIONS = [
 const BOOKING_URL = `${SITE}/#accompagnements`;
 const INSTA_URL = 'https://www.instagram.com/chalombayit_lelab/';
 const FORM_URL = 'https://form.jotform.com/253446337227358';
-const nextSteps = () => `Pour garder l'élan, je vous conseille une prochaine séance dans deux semaines 🌿\n\nEn visio avec Alison Malka, prenez rendez-vous sur le site : ${BOOKING_URL}\n\nPour les autres options, sans candidature :\n• le programme hybride au tarif de lancement de 249 € : 5 séances complémentaires avec le Coach IA et 2 visios avec Alison Malka\n• ou une séance à l'unité avec le Coach IA (payante)\n\nContactez-moi directement :\nInstagram : ${INSTA_URL}\nFormulaire de contact : ${FORM_URL}`;
+const nextSteps = () => `Pour garder l'élan, je vous conseille une prochaine séance dans deux semaines 🌿\n\nEn visio avec Alison Malka, prenez rendez-vous sur le site : ${BOOKING_URL}\n\nPour les autres options :\n• le programme hybride au tarif de lancement de 249 € : 5 séances complémentaires avec le Coach IA et 2 visios avec Alison Malka\n• ou une séance à l'unité avec le Coach IA (payante)\n\nContactez-moi directement :\nInstagram : ${INSTA_URL}\nFormulaire de contact : ${FORM_URL}`;
 
 const SHARE_QUESTION = 7; // réponse Oui / Non dans le formulaire
 

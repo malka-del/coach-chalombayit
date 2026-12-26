@@ -53,7 +53,7 @@ module.exports = async function handler(req, res) {
         return res.status(200).send(thanks());
       }
     }
-    return res.status(200).send(page('Votre avis', `<h1>Votre avis sur la séance</h1><p>Sept questions, à remplir à deux ou seul(e). Vous pouvez en laisser de côté. Rien n'est publié sans votre accord.</p>
+    return res.status(200).send(page('Votre avis', `<h1>Votre avis sur la séance</h1><p>Sept questions, à remplir à deux ou seul(e). Vous pouvez en laisser de côté.</p>
 <form method="POST" action="?r=${id}&t=${encodeURIComponent(token)}">
 ${seance.QUESTIONS.map((q, i) => (i + 1 === seance.SHARE_QUESTION
   ? `<label>${i + 1}. ${esc(q)}</label>${['Oui', 'Non'].map((v) => `<label class="o"><input type="radio" name="q${i + 1}" value="${v}"> ${v}</label>`).join('')}`

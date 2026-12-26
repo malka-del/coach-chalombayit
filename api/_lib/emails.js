@@ -66,20 +66,19 @@ function rappelSeance(etape) {
 
 /* 3 jours après la séance offerte : questionnaire + proposition de prochaine séance (mêmes offres que sur WhatsApp). */
 function suiteSeance(ctx) {
-  const { BOOKING_URL, INSTA_URL, FORM_URL } = require('./seance');
+  const { BOOKING_URL, INSTA_URL } = require('./seance');
   return {
     subject: 'Votre séance à deux : votre avis, et la suite', pre: 'Sept questions rapides, et la prochaine étape.',
     kicker: 'Votre séance offerte', title: 'Comment c\'était ?', sub: 'Sept questions, quelques minutes',
     reason: 'Vous recevez cet e-mail parce que vous avez fait une séance offerte sur WhatsApp.',
     blocks: [
       { p: "Merci d'avoir pris ce temps à deux. Vos réponses m'aident à améliorer le Coach." },
-      { card: true, accent: 'pink', kicker: 'Votre retour', title: 'Le questionnaire', desc: "Sept questions. Rien n'est publié sans votre accord.", label: '✍️ Répondre au questionnaire →', href: ctx.questionnaireUrl },
+      { card: true, accent: 'pink', kicker: 'Votre retour', title: 'Le questionnaire', desc: 'Sept questions.', label: '✍️ Répondre au questionnaire →', href: ctx.questionnaireUrl },
       { sep: true },
       { p: "**Pour garder l'élan**, je vous conseille une prochaine séance environ deux semaines après la première." },
       { card: true, accent: 'blue', kicker: 'Avec moi', title: 'Une séance en visio', desc: 'Choisissez votre créneau depuis le site.', label: '📅 Prendre rendez-vous →', href: BOOKING_URL },
-      { p: "**Les autres options**, sans candidature :\n• le programme hybride au tarif de lancement de 249 € : 5 séances complémentaires avec le Coach IA et 2 visios avec moi\n• ou une séance à l'unité avec le Coach IA (payante)\nContactez-moi directement :" },
+      { p: "**Les autres options** :\n• le programme hybride au tarif de lancement de 249 € : 5 séances complémentaires avec le Coach IA et 2 visios avec moi\n• ou une séance à l'unité avec le Coach IA (payante)\nPour en profiter, **répondez simplement à cet e-mail**, ou écrivez-moi sur Instagram." },
       { card: true, accent: 'pink', kicker: 'En message privé', title: 'Sur Instagram', desc: '@chalombayit_lelab', label: '💬 M\'écrire sur Instagram →', href: INSTA_URL },
-      { card: true, accent: 'gold', kicker: 'Par écrit', title: 'Formulaire de contact', desc: 'Je vous réponds personnellement.', label: '✉️ Ouvrir le formulaire →', href: FORM_URL },
     ],
   };
 }
