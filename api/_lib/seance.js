@@ -40,7 +40,9 @@ const T = {
   choose: `Voici les séances. Répondez avec le numéro de votre choix (une seule séance, choisie une fois pour toutes) :\n\n${list()}`,
   email: `C'est noté ✨ Pour vous envoyer les rappels, j'ai besoin de votre adresse e-mail.`,
   badEmail: `Je n'ai pas reconnu une adresse e-mail. Pouvez-vous me l'écrire, par exemple prenom@exemple.com ?`,
-  ready: (s) => `Votre séance offerte : ${s.label}.\n\nElle se fait à deux, en une ou plusieurs fois. Installez-vous ensemble autour d'un même téléphone : toute la séance se fera sur celui-ci. Quand vous y êtes, écrivez PRÊT.`,
+  ready: (s) => `Votre séance offerte : ${s.label}.\n\nElle se fait à deux, en une ou plusieurs fois. Installez-vous ensemble autour d'un même téléphone : toute la séance se fera sur celui-ci. Quand vous y êtes, écrivez PRÊT.\n\nPour faire une pause et revenir au mode Soutien, écrivez SOUTIEN. Pour reprendre, écrivez SÉANCE.`,
+  paused: `Votre séance est en pause 🌿 Je repasse en mode Soutien. Quand vous serez de nouveau ensemble, écrivez SÉANCE pour la reprendre.`,
+  noSupport: `Votre séance est en pause 🌿 Le mode Soutien se fait avec l'essai offert de 7 jours : répondez OUI ESSAI pour l'activer. Écrivez SÉANCE pour reprendre votre séance.`,
   elsewhere: `Votre séance offerte se déroule sur l'autre téléphone du couple 🌿 Retrouvez-vous ensemble autour de celui-ci pour la continuer.`,
   closed: `L'offre de séance offerte est terminée. Vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
   used: `Votre séance offerte a déjà été utilisée. Pour la suite, vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
@@ -70,6 +72,8 @@ async function gameResults(code, since) {
 
 const active = () => process.env.SEANCE_OFFERTE_ACTIVE === '1';
 const isTrigger = (n) => n === 'couple' || n === 'seance offerte' || n === 'seance';
+const isPause = (n) => ['soutien', 'mode soutien', 'pause', 'pause seance'].includes(n);
+const isResume = (n) => isTrigger(n) || n === 'reprendre' || n === 'reprendre la seance';
 const parseOffer = (n) => (n === 'oui les deux' ? 'both' : n === 'oui seance' || n === 'oui la seance' ? 'seance' : n === 'oui essai' || n === 'oui l essai' ? 'trial' : null);
 function parseSession(body) {
   const n = norm(body);
@@ -139,10 +143,21 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
     if (s && s.code === 'Mise_a_jour' && n === 'code') return reply(gameText(await gameCode()));
     if (!s) return null;
     // « tel:+336… » : la séance a lieu sur un seul téléphone ; l'autre garde sa conversation privée
-    const host = etape.startsWith('tel:') ? etape.slice(4) : '';
+    // « pause:+336… » : la couple a mis la séance en pause pour revenir au mode Soutien
+    const paused = etape.startsWith('pause:');
+    const host = paused ? etape.slice(6) : etape.startsWith('tel:') ? etape.slice(4) : '';
     if (host && host !== phone) {
       if (offer === 'trial') return reply(await startTrial());
       return mode === 'MODE_SOUTIEN' && !isTrigger(n) && offer !== 'seance' ? null : reply(T.elsewhere);
+    }
+    if (isPause(n)) {
+      await set({ Seance_offerte_etape: `pause:${phone}` });
+      return reply(mode === 'MODE_SOUTIEN' ? T.paused : T.noSupport);
+    }
+    if (paused) {
+      if (offer === 'trial') return reply(await startTrial());
+      if (!isResume(n) && offer !== 'seance') return mode === 'MODE_SOUTIEN' ? null : reply(T.noSupport);
+      await set({ Seance_offerte_etape: `tel:${phone}` });
     }
     if (!host) await set({ Seance_offerte_etape: `tel:${phone}` });
     const jeu = s.code === 'Mise_a_jour' ? await gameResults(f.MDP_Jeu, f.Seance_offerte_demarrage) : '';
