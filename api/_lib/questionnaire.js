@@ -21,7 +21,7 @@ const page = (title, body) => `<!DOCTYPE html><html lang="fr"><head><meta charse
  textarea{width:100%;box-sizing:border-box;min-height:90px;border-radius:12px;border:1px solid #3a3d4f;background:#15171f;color:#F0EDE6;padding:12px;font:1rem Inter,system-ui,sans-serif}
  p{color:#B7BCD0}
  label.o{display:inline-block;margin:0 24px 0 0}
- button{margin-top:26px;background:#E845A8;color:#fff;border:0;border-radius:100px;padding:14px 28px;font:700 .95rem Inter,system-ui,sans-serif;cursor:pointer}
+ button{display:block;margin-top:26px;background:#E845A8;color:#fff;border:0;border-radius:100px;padding:14px 28px;font:700 .95rem Inter,system-ui,sans-serif;cursor:pointer}
  a{color:#E2C266;word-break:break-word}
 </style></head><body><main>${body}</main></body></html>`;
 
