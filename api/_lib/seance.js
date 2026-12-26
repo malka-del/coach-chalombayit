@@ -33,6 +33,14 @@ const QUESTIONS = [
   `Avez-vous un commentaire libre à nous laisser ?`,
 ];
 
+/* Fin de séance : proposer la suite. L'offre couples fondateurs n'est citée que tant que les candidatures sont ouvertes. */
+const nextSteps = (now = Date.now()) => {
+  const founders = core.candOpen(now)
+    ? `• le programme couples fondateurs, sur candidature jusqu'au 27 décembre : 249 € au tarif de lancement, avec 5 séances complémentaires avec le Coach IA et 2 visios avec Alison Malka\n• ou à la séance`
+    : `• à la séance`;
+  return `Pour garder l'élan, je vous conseille une prochaine séance dans deux semaines 🌿\n\nAvec le Coach IA (payant) :\n${founders}\n\nOu en visio avec Alison Malka.\n\nPour réserver : en message privé sur Instagram (@ChalomBayit_LeLAB), par le formulaire de contact https://form.jotform.com/253446337227358 ou sur ${SITE}`;
+};
+
 const list = () => SESSIONS.map((s, i) => `${i + 1}. ${s.label}`).join('\n');
 const T = {
   offer: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB.\n\nJe peux vous proposer :\n• un essai offert de 7 jours du mode soutien\n• une séance de couple offerte, que j'anime, à faire à deux dans les 30 jours\n\nRépondez OUI ESSAI, OUI SÉANCE ou OUI LES DEUX.\n\nVotre réponse vaut accord pour le traitement de vos données (échanges, e-mail pour les rappels) selon notre politique de confidentialité : ${SITE}/politique-confidentialite. Une coach humaine supervise. Ceci est un message automatique.`,
@@ -233,7 +241,7 @@ async function finish(coachReply, rec) {
   if (!active() || !done || !rec || (rec.fields || {}).Seance_offerte_statut !== 'En_cours') return { handled: true, reply, question: '' };
   const step = String(rec.fields.Seance_offerte_etape || '');
   await core.couples.update(rec.id, { Seance_offerte_statut: 'Terminee', Seance_offerte_etape: step.startsWith('tel:') ? `q1@${step.slice(4)}` : 'q1' });
-  return { handled: true, reply, question: `Merci pour cette séance 🌿 J'ai quelques questions rapides pour améliorer le Coach.\n\n${QUESTIONS[0]}` };
+  return { handled: true, reply, question: `${nextSteps()}\n\n———\n\nMerci pour cette séance 🌿 J'ai quelques questions rapides pour améliorer le Coach.\n\n${QUESTIONS[0]}` };
 }
 
-module.exports = { finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };
+module.exports = { nextSteps, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };
