@@ -2,10 +2,11 @@
 /**
  * GET  /api/seance-questionnaire?r=<ligne>&t=<signature>  → le questionnaire (7 questions)
  * POST même adresse                                       → enregistre les réponses, une seule fois
+ * Servi par api/unsubscribe.js (route dans vercel.json) : l'offre Vercel Hobby limite le site à 12 fonctions.
  * Le lien signé est envoyé par e-mail 3 jours après la séance offerte (cron-sequence).
  */
-const core = require('./_lib/core');
-const seance = require('./_lib/seance');
+const core = require('./core');
+const seance = require('./seance');
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

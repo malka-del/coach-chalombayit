@@ -6,6 +6,7 @@
  *  quelqu'un à son insu en « cliquant » le lien dans l'email)
  */
 const core = require('./_lib/core');
+const questionnaire = require('./_lib/questionnaire');
 
 const page = (title, body) => `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
@@ -22,6 +23,7 @@ const page = (title, body) => `<!DOCTYPE html><html lang="fr"><head><meta charse
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 module.exports = async function handler(req, res) {
+  if (req.query && req.query.vue === 'questionnaire') return questionnaire(req, res); // /api/seance-questionnaire
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
 

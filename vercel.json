@@ -2,6 +2,10 @@
   "version": 2,
   "routes": [
     {
+      "src": "/api/seance-questionnaire",
+      "dest": "/api/unsubscribe?vue=questionnaire"
+    },
+    {
       "src": "/api/(.*)",
       "dest": "/api/$1"
     },
