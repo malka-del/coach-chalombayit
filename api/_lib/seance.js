@@ -4,7 +4,7 @@
  *
  * Champs Baserow (table Couples & CRM), préfixe Seance_offerte_ :
  *   consentement (date du OUI) · limite (OUI + 30 jours) · choix · statut · demarrage · etape · questionnaire · reponses
- * Étapes avant la séance : ordre -> liste -> email -> pret. Après la séance : q1 à q6.
+ * Étapes avant la séance : ordre -> liste -> email -> pret. Après la séance : fin:<date> puis mail:<date>.
  *
  * Retour : null (le parcours habituel continue) | { handled:true, reply } | { handled:false, seance, seance_doc }
  */
@@ -55,7 +55,6 @@ const T = {
   closed: `L'offre de séance offerte est terminée. Vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
   used: `Votre séance offerte a déjà été utilisée. Pour la suite, vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
   expired: `Le délai de 30 jours pour votre séance offerte est passé. Vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
-  thanks: `Merci beaucoup à vous deux pour ce retour 🌿 Il m'aide à améliorer le Coach.`,
 };
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -121,20 +120,8 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
 
   const offer = parseOffer(n);
 
-  // questionnaire après la séance
-  if (statut === 'Terminee') {
-    // « q2@+336… » : le questionnaire reste sur le téléphone de la séance
-    const q = /^q([1-6])(?:@(.+))?$/.exec(etape);
-    if (q && (!q[2] || q[2] === phone) && !f.Seance_offerte_questionnaire) {
-      const at = q[2] ? `@${q[2]}` : '';
-      const i = Number(q[1]);
-      const answers = [String(f.Seance_offerte_reponses || ''), `Q${i}. ${String(body).trim().slice(0, 800)}`].filter(Boolean).join('\n');
-      if (i < QUESTIONS.length) { await set({ Seance_offerte_reponses: answers, Seance_offerte_etape: `q${i + 1}${at}` }); return reply(QUESTIONS[i]); }
-      await set({ Seance_offerte_reponses: answers, Seance_offerte_etape: '', Seance_offerte_questionnaire: true });
-      return reply(T.thanks);
-    }
-    return isTrigger(n) || parseOffer(n) === 'seance' ? reply(T.used) : null;
-  }
+  // séance terminée : le questionnaire part par e-mail (voir cron-sequence et seance-questionnaire)
+  if (statut === 'Terminee') return isTrigger(n) || parseOffer(n) === 'seance' ? reply(T.used) : null;
   if (statut === 'Expiree') return isTrigger(n) || parseOffer(n) === 'seance' ? reply(T.expired) : null;
   if (consent && late) {
     await set({ Seance_offerte_statut: 'Expiree', Seance_offerte_etape: '' });
@@ -239,9 +226,9 @@ async function finish(coachReply, rec) {
   const block = /<<<ETAT_DEBUT>>>([\s\S]*?)<<<ETAT_FIN>>>/.exec(text);
   const done = !!block && /Statut\s*=\s*TERMIN[EÉ]E/i.test(block[1]);
   if (!active() || !done || !rec || (rec.fields || {}).Seance_offerte_statut !== 'En_cours') return { handled: true, reply, question: '' };
-  const step = String(rec.fields.Seance_offerte_etape || '');
-  await core.couples.update(rec.id, { Seance_offerte_statut: 'Terminee', Seance_offerte_etape: step.startsWith('tel:') ? `q1@${step.slice(4)}` : 'q1' });
-  return { handled: true, reply, question: `${nextSteps()}\n\n———\n\nMerci pour cette séance 🌿 J'ai quelques questions rapides pour améliorer le Coach.\n\n${QUESTIONS[0]}` };
+  // « fin:<date> » : le cron envoie le questionnaire par e-mail 3 jours après cette date
+  await core.couples.update(rec.id, { Seance_offerte_statut: 'Terminee', Seance_offerte_etape: `fin:${new Date().toISOString()}` });
+  return { handled: true, reply, question: `${nextSteps()}\n\n———\n\nMerci pour cette séance 🌿 Dans 3 jours, je vous enverrai par e-mail un court questionnaire pour améliorer le Coach.` };
 }
 
 module.exports = { nextSteps, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };

@@ -64,8 +64,29 @@ function rappelSeance(etape) {
   };
 }
 
+/* 3 jours après la séance offerte : questionnaire + proposition de prochaine séance (mêmes offres que sur WhatsApp). */
+function suiteSeance(ctx) {
+  const { candOpen } = require('./core');
+  const offres = candOpen()
+    ? "Avec le Coach IA (payant) : le programme couples fondateurs, sur candidature jusqu'au 27 décembre (249 € au tarif de lancement, avec 5 séances complémentaires avec le Coach IA et 2 visios avec moi), ou à la séance. Vous pouvez aussi me retrouver en visio."
+    : "Avec le Coach IA (payant), à la séance, ou en visio avec moi.";
+  return {
+    subject: 'Votre séance à deux : votre avis, et la suite', pre: 'Six questions rapides, et la prochaine étape.',
+    kicker: 'Votre séance offerte', title: 'Comment c\'était ?', sub: 'Six questions, quelques minutes',
+    reason: 'Vous recevez cet e-mail parce que vous avez fait une séance offerte sur WhatsApp.',
+    blocks: [
+      { p: "Merci d'avoir pris ce temps à deux. Vos réponses m'aident à améliorer le Coach." },
+      { card: true, accent: 'pink', kicker: 'Votre retour', title: 'Le questionnaire', desc: "Six questions. Rien n'est publié sans votre accord.", label: '✍️ Répondre au questionnaire →', href: ctx.questionnaireUrl },
+      { sep: true },
+      { p: "**Pour garder l'élan**, je vous conseille une prochaine séance environ deux semaines après la première." },
+      { p: offres },
+      { card: true, accent: 'blue', kicker: 'Réserver', title: 'Votre prochaine séance', desc: 'Par le formulaire de contact, sur le site, ou en message privé sur Instagram (@ChalomBayit_LeLAB).', label: '📅 Me contacter →', href: 'https://form.jotform.com/253446337227358' },
+    ],
+  };
+}
+
 function content(profil, etape, ctx) {
-  if (profil === 'seance') return rappelSeance(etape);
+  if (profil === 'seance') return etape === 'SO_Q' ? suiteSeance(ctx) : rappelSeance(etape);
   const book = { card: true, accent: 'gold', kicker: 'Maintenance préventive', title: 'Chalom Bayit, Le LIVRE (54 défis)',
     desc: "54 défis hebdomadaires inspirés de la Paracha et alliés aux méthodes Agile : un rituel de 10 minutes par semaine pour entretenir et réaligner votre couple, un Chabbat à la fois.",
     label: '👉 Commander le livre sur Amazon →', href: ctx.bookUrl };
@@ -362,10 +383,11 @@ function alisonPhone() {
     : '+' + n;
   return { href: 'https://wa.me/' + n, pretty };
 }
-function buildEmail({ etape, profil, prenom, score, unsubUrl, bookUrl, cand }) {
+function buildEmail({ etape, profil, prenom, score, unsubUrl, bookUrl, cand, questionnaireUrl }) {
   const ctx = { prenom: String(prenom || '').trim() || 'Bonjour', score: Number(score), cand: null, bookUrl: bookUrl || 'https://amzn.eu/d/0fQNaUXS', hdr: HEADERS[profil] };
   ctx.prenom = ctx.prenom === 'Bonjour' ? '' : ctx.prenom;
   ctx.cand = cand || null;
+  ctx.questionnaireUrl = questionnaireUrl || '';
   const c = content(profil, etape, ctx);
   if (!c) throw new Error(`Email inconnu : ${etape}:${profil}`);
   if (cand && etape === 'J0') {

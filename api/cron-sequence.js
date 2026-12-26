@@ -102,6 +102,45 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  if (seance.active()) await sendQuestionnaires({ dry, summary, budget });
+
   console.log('[cron-sequence]', JSON.stringify({ sent: summary.sent.length, skipped: summary.skipped.length, failed: summary.failed.length }));
   return res.status(200).json({ ok: true, ...summary });
 };
+
+/* Questionnaire 3 jours après la fin d'une séance offerte : étape « fin:<date> » -> « mail:<date> » (marquée avant l'envoi). */
+async function sendQuestionnaires({ dry, summary, budget }) {
+  let records = [];
+  try {
+    const all = await core.couples.all({ filters: core.fAnd(core.fFlag('Desinscrit', false), core.fFlag('Seance_offerte_questionnaire', false), core.fFilled('Seance_offerte_etape')), size: 200 }, 5);
+    records = all.filter((r) => {
+      const f = r.fields || {};
+      if (f.Seance_offerte_statut !== 'Terminee' || !f.Email_contact) return false;
+      const m = /^fin:(.+)$/.exec(String(f.Seance_offerte_etape || ''));
+      const d = m ? core.daysSince(m[1]) : null;
+      return d !== null && d >= 3 && d <= 10;
+    });
+  } catch (e) {
+    console.error('[cron SO_Q] Baserow:', e.message);
+    summary.failed.push({ etape: 'SO_Q', error: e.message });
+    return;
+  }
+  for (const rec of records.slice(0, Math.max(budget, 0))) {
+    const f = rec.fields;
+    const email = String(f.Email_contact).trim().toLowerCase();
+    if (dry) { summary.sent.push({ etape: 'SO_Q', email, profil: 'seance' }); continue; }
+    const before = f.Seance_offerte_etape;
+    try { await core.couples.update(rec.id, { Seance_offerte_etape: before.replace(/^fin:/, 'mail:') }); }
+    catch (e) { summary.failed.push({ id: rec.id, etape: 'SO_Q', error: 'marquage: ' + e.message }); continue; }
+    try {
+      await core.sendToMake(core.makePayload({
+        etape: 'SO_Q', profile: { code: 'seance', label: 'Séance offerte' }, score: '', prenom: pick(f, ['Prenom_contact', 'Prenom_Femme', 'Prenom_Mari']) || 'Bonjour',
+        nom: f.Nom_Famille || '', email, telephone: f.Telephone_contact || '', questionnaire: core.questionnaireUrl(rec.id),
+      }));
+      summary.sent.push({ etape: 'SO_Q', email, profil: 'seance' });
+    } catch (e) {
+      summary.failed.push({ id: rec.id, etape: 'SO_Q', error: 'envoi: ' + e.message });
+      try { await core.couples.update(rec.id, { Seance_offerte_etape: before }); } catch (e2) { /* à renvoyer à la main */ }
+    }
+  }
+}

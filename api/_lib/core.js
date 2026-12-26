@@ -226,6 +226,7 @@ const FID = Object.fromEntries([
   'Date_quiz', 'Sequence_J3', 'Sequence_J10', 'Desinscrit', 'Webinaire_date', 'Webinaire_1dec',
   'Candidature_fondateur', 'Candidature_date', 'Relance_cand_1', 'Relance_cand_2', 'Date_debut_essai', 'MDP_Jeu', 'Rappel_essai_envoye',
   'Seance_offerte_consentement', 'Seance_offerte_rappel_J3', 'Seance_offerte_rappel_J10', 'Seance_offerte_rappel_J29',
+  'Seance_offerte_statut', 'Seance_offerte_etape', 'Seance_offerte_questionnaire',
 ].map((n) => [n, n]));
 const HIST_FID = { Lien_couple: 'Lien couple' };
 
@@ -406,6 +407,18 @@ function verifyCand(email, token) {
   } catch (e) { return false; }
 }
 
+/* ───────────── Questionnaire de fin de séance offerte (lien signé) ───────────── */
+const signQuestionnaire = (rowId) => signEmail('questionnaire:' + rowId);
+function questionnaireUrl(rowId) {
+  return `${apiBase()}/api/seance-questionnaire?r=${rowId}&t=${signQuestionnaire(rowId)}`;
+}
+function verifyQuestionnaire(rowId, token) {
+  try {
+    const a = Buffer.from(signQuestionnaire(rowId)), b = Buffer.from(String(token || ''));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch (e) { return false; }
+}
+
 /* ───────────── Make ───────────── */
 async function sendToMake(payload, urlOverride) {
   const url = urlOverride || process.env.MAKE_CANDIDATURE_WEBHOOK_URL || process.env.MAKE_QUIZ_WEBHOOK_URL;
@@ -417,11 +430,11 @@ async function sendToMake(payload, urlOverride) {
   return true;
 }
 
-function makePayload({ etape, profile, score, prenom, nom, email, telephone, cand }) {
+function makePayload({ etape, profile, score, prenom, nom, email, telephone, cand, questionnaire }) {
   const { buildEmail } = require('./emails');
   const unsub_url = unsubUrl(email);
   const { subject, html } = buildEmail({
-    etape, profil: profile.code, prenom, score, unsubUrl: unsub_url, bookUrl: bookUrl(),
+    etape, profil: profile.code, prenom, score, unsubUrl: unsub_url, bookUrl: bookUrl(), questionnaireUrl: questionnaire,
     cand: cand ? { statut: candStatut(cand), rdvUrl: rdvUrl(), confirmUrl: confirmUrl(email) } : null,
   });
   return {
@@ -460,7 +473,7 @@ ${score !== undefined && score !== '' ? `<li>Quiz : ${e(score)}/30 · ${e(profil
 module.exports = {
   webinaireOpen, CAND_DEFAULT, candWindow, candOpen, rdvUrl, candNotifEmail, cleanCandidature, candStatut, saveCandidature, confirmUrl, verifyCand, notifPayload,
   POINTS, REVERSED, QUESTION_COUNT, PROFILES,
-  scoreAnswers, profileFor, profileFromCrm, validate, clean,
+  scoreAnswers, questionnaireUrl, verifyQuestionnaire, profileFor, profileFromCrm, validate, clean,
   parisDate, setCors, apiBase, signEmail, verifyEmail, makeRef, parseRef, unsubUrl, bookUrl, bookLine,
   alisonWaNumber, maxSends, fetchT, br, BR, FID, HIST_FID, normRow, listRows, listAll, getRow, createRow, updateRow, updateRows, couples, fAnd, fOr, fEq, fFlag, fFilled, fAndWith, daysSince, findByEmail, upsertProspect, sendToMake, makePayload,
 };
