@@ -43,11 +43,34 @@ function parseName(body) {
 }
 
 /* Les numéros doivent être enregistrés dans Baserow au format international sans espace (ex. +33612345678). */
+const PHONE_FIELDS = ['Telephone_contact', 'Telephone_Mari', 'Telephone_Femme'];
+
+/* Écritures possibles d'un même numéro (« +33 6 12… », « 06.12… », « 0033… », « +33 (0)6… », zéro perdu à l'import). Chiffres seuls. */
+function phoneForms(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  const m = /^(33|972)(\d{8,9})$/.exec(d);
+  return new Set(m ? [d, `00${d}`, `0${m[2]}`, m[2], `${m[1]}0${m[2]}`] : [d]);
+}
+const samePhone = (stored, forms) => forms.has(String(stored || '').replace(/\D/g, ''));
+
 async function findByPhone(phone) {
-  const { rows: recs } = await core.couples.list({
+  let { rows: recs } = await core.couples.list({
     size: 5,
-    filters: core.fOr(core.fEq('Telephone_contact', phone), core.fEq('Telephone_Mari', phone), core.fEq('Telephone_Femme', phone)),
+    filters: core.fOr(...PHONE_FIELDS.map((k) => core.fEq(k, phone))),
   });
+  if (!recs.length) {
+    // numéro saisi autrement dans la fiche : on présélectionne sur les 2 derniers chiffres (jamais séparés), puis on compare les chiffres
+    const forms = phoneForms(phone);
+    const tail = String(phone).slice(-2);
+    const candidates = await core.couples.all({ filters: core.fOr(...PHONE_FIELDS.map((k) => ({ field: core.FID[k], type: 'contains', value: tail }))) }, 25);
+    recs = candidates.filter((r) => PHONE_FIELDS.some((k) => samePhone((r.fields || {})[k], forms)));
+    // on réécrit le numéro au format international : Make et le site retrouvent alors la même fiche
+    for (const r of recs.slice(0, 5)) {
+      const upd = Object.fromEntries(PHONE_FIELDS.filter((k) => samePhone((r.fields || {})[k], forms)).map((k) => [k, phone]));
+      await core.couples.update(r.id, upd);
+      Object.assign(r.fields, upd);
+    }
+  }
   const mode = (r) => String((r.fields || {}).Statut_Coach_IA || '');
   return recs.find((r) => /^MODE_/.test(mode(r))) || recs[0] || null;
 }
@@ -198,4 +221,4 @@ module.exports = async function handler(req, res) {
   }
 };
 function process_env(k) { return String((global.process || {}).env[k] || ''); }
-module.exports._test = { isYes, isSkip, parseName };
+module.exports._test = { isYes, isSkip, parseName, findByPhone };
