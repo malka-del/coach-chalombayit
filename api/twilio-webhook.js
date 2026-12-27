@@ -4,8 +4,9 @@
  *
  * Twilio -> ici -> webhook Make « Notre coach de poche » (mêmes champs qu'avant).
  *   1. Signature X-Twilio-Signature vérifiée, sinon 403 : rien n'atteint Make.
- *   2. Limite de messages par numéro (minute et 24 h).
- *   3. Transmission à Make avec la clé API.
+ *   2. Filtre d'urgence : numéros d'aide et alerte, rien n'est transmis à l'IA.
+ *   3. Limite de messages par numéro (minute et 24 h).
+ *   4. Transmission à Make avec la clé API.
  *
  * Variables Vercel :
  *   TWILIO_AUTH_TOKEN          « Auth Token » du compte Twilio
@@ -16,6 +17,7 @@
  */
 const crypto = require('crypto');
 const core = require('./_lib/core');
+const urgence = require('./_lib/urgence');
 
 const DEFAULT_URL = 'https://coach-chalombayit.vercel.app/api/twilio-webhook';
 const EMPTY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
@@ -91,6 +93,12 @@ module.exports = async function handler(req, res) {
   }
 
   const phone = String(params.From || '').replace(/^whatsapp:/, '').trim();
+  if (phone && urgence.isEmergency(params.Body)) {
+    await urgence.alert(phone);
+    const text = urgence.reply(phone).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return xml(res, 200, `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${text}</Message></Response>`);
+  }
+
   const perMinute = Number(process.env.WA_LIMIT_MINUTE) || 10;
   const perDay = Number(process.env.WA_LIMIT_DAY) || 100;
   if (phone) {
