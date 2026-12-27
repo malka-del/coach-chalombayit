@@ -25,6 +25,9 @@ const T = {
   welcome: `Merci, votre essai de 7 jours démarre maintenant ✨\n\nPour que je m'adresse bien à vous : comment dois-je vous appeler ? (prénom et nom, ou écrivez « passer »)`,
   askEmail: (p) => `${p ? 'Ravie de vous connaître ' + p + ' 🌿' : 'Très bien 🌿'}\n\nSi vous le souhaitez, laissez-moi votre e-mail : je vous préviendrai de la fin de votre essai. (Ou écrivez « passer ».)`,
   askDefi: `Merci, c'est noté ✨\n\nDernière question : quel est aujourd'hui le principal défi dans votre couple ? Prenez le temps qu'il vous faut.`,
+  consent: `Une dernière étape avant d'échanger ✨\n\nVos messages peuvent parler de votre couple, et parfois de santé, de religion ou d'intimité. Pour vous répondre, ils sont traités par une intelligence artificielle, supervisée par Malka, qui peut les lire.\n\nSi vous êtes d'accord, écrivez J'ACCEPTE. Si vous êtes à deux devant ce téléphone, ne l'écrivez que si vous l'acceptez tous les deux.\n\nVous pourrez retirer cet accord à tout moment en écrivant JE RETIRE.\n${SITE}/politique-confidentialite`,
+  consented: `Merci, votre accord est enregistré ✨\n\nVous pouvez m'écrire à nouveau votre message. Si vous étiez en train de démarrer une séance, écrivez PRÊT.`,
+  withdrawn: `C'est noté : votre accord est retiré. Vos prochains messages ne seront plus transmis à l'intelligence artificielle. Pour demander l'effacement de vos données, écrivez à malka@chalombayitlelab.com.`,
   error: `Je rencontre un petit souci technique, pouvez-vous réessayer dans quelques minutes ? Merci 🌿`,
 };
 
@@ -32,6 +35,29 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const YES = new Set(['oui', 'ouii', 'ouiii', 'yes', 'ok', 'okay', "d'accord", 'dac', 'daccord', 'je veux bien', 'volontiers', 'avec plaisir', 'oui je veux', 'oui bien sur', 'bien sur', 'oui merci']);
 const isYes = (body) => YES.has(norm(body));
 const isSkip = (body) => ['passer', 'non', 'non merci', 'plus tard', 'skip', 'pas maintenant'].includes(norm(body));
+const consentWord = (body) => {
+  const n = norm(body).replace(/'/g, ' ').replace(/\s+/g, ' ');
+  if (['j accepte', 'jaccepte', 'oui j accepte'].includes(n)) return 'accept';
+  if (['je retire', 'je retire mon accord'].includes(n)) return 'withdraw';
+  return null;
+};
+
+/* Consentement distinct au traitement par l'IA (CBLL-33), par numéro. La preuve est une ligne datée de l'historique :
+   Qui_a_parle = Consentement_IA. La dernière ligne fait foi. À conserver lors de la purge à 6 mois. */
+const CONSENT_WHO = 'Consentement_IA';
+const CONSENT_YES = "J'ACCEPTE (texte du 27-12-2026)";
+async function hasConsent(phone) {
+  const { rows } = await core.listRows(core.BR.HIST(), {
+    size: 1, orderBy: '-Timestamp',
+    filters: core.fAnd({ field: 'Telephone_utilisateur', type: 'equal', value: phone }, { field: 'Qui_a_parle', type: 'equal', value: CONSENT_WHO }),
+  });
+  return !!rows.length && String(rows[0].fields.Message || '').startsWith("J'ACCEPTE");
+}
+const saveConsent = (recId, phone, word) => core.createRow(core.BR.HIST(), {
+  'Lien couple': [recId], Telephone_utilisateur: phone, Qui_a_parle: CONSENT_WHO,
+  Message: word === 'accept' ? CONSENT_YES : 'RETRAIT', Timestamp: new Date().toISOString(),
+});
+
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const cap = (w) => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '');
 
@@ -147,6 +173,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
       await patch(rec.id, { Etape_onboarding: 'fini' }); return { handled: false };
     }
     // step === 'defi' : on range la réponse, puis le Coach IA répond à son contenu
+    if (!(await hasConsent(from))) return { handled: false }; // rien d'intime n'est rangé sans accord
     await patch(rec.id, isSkip(text) ? { Etape_onboarding: 'fini' } : { Etape_onboarding: 'fini', Defi_principal: text.slice(0, 2000) });
     return { handled: false };
   }
@@ -209,7 +236,21 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ...done, action: 'reply' });
     }
     const ctx = {};
-    const out = await runIntake(from, body, b && b.profile_name, ctx);
+    const word = consentWord(body);
+    if (word) {
+      const rec = await findByPhone(from);
+      if (rec) {
+        await saveConsent(rec.id, from, word); // si l'écriture échoue, on tombe dans le message d'erreur, sans confirmer
+        const step = String((rec.fields || {}).Etape_onboarding || '');
+        const reply = word === 'withdraw' ? T.withdrawn : step === 'defi' ? T.askDefi : T.consented;
+        return res.status(200).json({ handled: true, reply, action: 'reply' });
+      }
+    }
+    let out = await runIntake(from, body, b && b.profile_name, ctx);
+    // rien n'atteint l'IA (ni la question intime du défi) sans le second accord
+    if ((!out.handled || out.reply === T.askDefi) && !(await hasConsent(from))) {
+      return res.status(200).json({ handled: true, reply: T.consent, action: 'reply' });
+    }
     // on garde l'échange d'accueil dans l'historique : le Coach IA a ainsi du contexte (et une conversation à lire) dès le premier vrai message
     if (out.handled && ctx.recId) await logExchange(ctx.recId, body, out.reply, ctx.name || (b && b.profile_name), from);
     out.action = out.handled ? 'reply' : 'ai';
@@ -221,4 +262,4 @@ module.exports = async function handler(req, res) {
   }
 };
 function process_env(k) { return String((global.process || {}).env[k] || ''); }
-module.exports._test = { isYes, isSkip, parseName, findByPhone };
+module.exports._test = { consentWord, T, isYes, isSkip, parseName, findByPhone };
