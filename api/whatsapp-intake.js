@@ -21,8 +21,8 @@ const seance = require('./_lib/seance');
 
 const SITE = 'https://coach.chalombayitlelab.com';
 const T = {
-  invite: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB, disponible 24h/24. Votre numéro n'est pas encore enregistré chez moi.\n\nVoulez-vous démarrer votre essai offert de 7 jours ? Répondez simplement OUI.\n\nEn répondant OUI, vous acceptez que nos échanges soient traités selon la politique de confidentialité : ${SITE}/politique-confidentialite. Ces échanges sont confidentiels et supervisés par une coach humaine.\n\nPour en savoir plus : ${SITE}\n\nCeci est un message automatique.`,
-  welcome: `Merci, votre essai de 7 jours démarre maintenant ✨\n\nPour que je m'adresse bien à vous : comment dois-je vous appeler ? (prénom et nom, ou écrivez « passer »)`,
+  invite: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB, disponible 24h/24. Votre numéro n'est pas encore enregistré chez moi.\n\nVoulez-vous démarrer votre essai offert de 14 jours ? Répondez simplement OUI.\n\nEn répondant OUI, vous acceptez que nos échanges soient traités selon la politique de confidentialité : ${SITE}/politique-confidentialite. Ces échanges sont confidentiels et supervisés par une coach humaine.\n\nPour en savoir plus : ${SITE}\n\nCeci est un message automatique.`,
+  welcome: `Merci, votre essai de 14 jours démarre maintenant ✨\n\nPour que je m'adresse bien à vous : comment dois-je vous appeler ? (prénom et nom, ou écrivez « passer »)`,
   askEmail: (p) => `${p ? 'Ravie de vous connaître ' + p + ' 🌿' : 'Très bien 🌿'}\n\nSi vous le souhaitez, laissez-moi votre e-mail : je vous préviendrai de la fin de votre essai. (Ou écrivez « passer ».)`,
   askDefi: `Merci, c'est noté ✨\n\nDernière question : quel est aujourd'hui le principal défi dans votre couple ? Prenez le temps qu'il vous faut.`,
   consent: `Une dernière étape avant d'échanger ✨\n\nVos messages peuvent parler de votre couple, et parfois de santé, de religion ou d'intimité. Pour vous répondre, ils sont traités par une intelligence artificielle, supervisée par Malka, qui peut les lire.\n\nSi vous êtes d'accord, écrivez J'ACCEPTE. Si vous êtes à deux devant ce téléphone, ne l'écrivez que si vous l'acceptez tous les deux.\n\nVous pourrez retirer cet accord à tout moment en écrivant JE RETIRE.\n${SITE}/politique-confidentialite`,
@@ -186,7 +186,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
   return { handled: true, reply: await startTrial(rec, from, profileName, ctx) };
 }
 
-/* Démarre l'essai de 7 jours (fiche créée ou mise à jour) et renvoie le message d'accueil. */
+/* Démarre l'essai de 14 jours (fiche créée ou mise à jour) et renvoie le message d'accueil. */
 async function startTrial(rec, from, profileName, ctx = {}) {
   const f = (rec && rec.fields) || {};
   if (String(f.Statut_Coach_IA || '') === 'MODE_SOUTIEN') return seance.T.trialActive;

@@ -1,7 +1,7 @@
 'use strict';
 /**
  * GET /api/cron-sequence  (appelé chaque jour par Vercel Cron, voir vercel.json)
- * Envoie les mails J+3 et J+10 aux prospects du quiz, et le rappel de fin d'essai (J+6) du Coach IA, via le webhook Make.
+ * Envoie les mails J+3 et J+10 aux prospects du quiz, et le rappel de fin d'essai (J+13) du Coach IA, via le webhook Make.
  *
  * Règles :
  *  - seulement les prospects avec Date_quiz renseignée, Statut_Client = « Prospect »,
@@ -18,16 +18,17 @@ const seance = require('./_lib/seance');
 const STEPS = [
   { etape: 'J3',  flag: 'Sequence_J3',  min: 3,  max: 6 },
   { etape: 'J10', flag: 'Sequence_J10', min: 10, max: 14 },
-  // Fin d'essai du Coach IA (WhatsApp) : « demain votre essai se termine », 6 à 7 jours après le début de l'essai.
-  { etape: 'J6', flag: 'Rappel_essai_envoye', min: 6, max: 7, trial: true },
+  // Fin d'essai du Coach IA (WhatsApp) : « demain votre essai se termine », 13 à 14 jours après le début de l'essai.
+  { etape: 'J13', flag: 'Rappel_essai_envoye', min: 13, max: 14, trial: true },
   // Candidatures « couples fondateurs » dont le conjoint n'est pas encore au courant : relance à J+3, puis rappel final le 23 décembre.
   // (uniquement pendant la période de candidature : voir candOpen)
   { etape: 'CAND_R1', flag: 'Relance_cand_1', min: 3, max: 12, cand: true },
   { etape: 'CAND_R2', flag: 'Relance_cand_2', min: 2, max: 30, cand: true, notBefore: '2026-12-23' },
-  // Séance offerte non démarrée : rappels après le OUI (date limite = OUI + 30 jours).
+  // Séance offerte non démarrée : rappels après le OUI (date limite = OUI + 14 jours).
+  // Le champ Baserow du dernier rappel garde son nom d'origine (J29).
   { etape: 'SO_J3',  flag: 'Seance_offerte_rappel_J3',  min: 3,  max: 6,  seance: true },
-  { etape: 'SO_J10', flag: 'Seance_offerte_rappel_J10', min: 10, max: 14, seance: true },
-  { etape: 'SO_J29', flag: 'Seance_offerte_rappel_J29', min: 29, max: 29, seance: true },
+  { etape: 'SO_J10', flag: 'Seance_offerte_rappel_J10', min: 10, max: 12, seance: true },
+  { etape: 'SO_J13', flag: 'Seance_offerte_rappel_J29', min: 13, max: 13, seance: true },
 ];
 const MAX_PER_RUN = 100;
 

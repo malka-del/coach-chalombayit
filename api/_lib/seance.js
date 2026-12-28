@@ -3,7 +3,7 @@
  * Séance offerte dans WhatsApp. Inactif tant que la variable Vercel SEANCE_OFFERTE_ACTIVE n'est pas « 1 ».
  *
  * Champs Baserow (table Couples & CRM), préfixe Seance_offerte_ :
- *   consentement (date du OUI) · limite (OUI + 30 jours) · choix · statut · demarrage · etape · questionnaire · reponses
+ *   consentement (date du OUI) · limite (OUI + 14 jours) · choix · statut · demarrage · etape · questionnaire · reponses
  * Étapes avant la séance : ordre -> liste -> email -> pret. Après la séance : fin:<date> puis mail:<date>.
  *
  * Retour : null (le parcours habituel continue) | { handled:true, reply } | { handled:false, seance, seance_doc }
@@ -13,7 +13,7 @@ const core = require('./core');
 
 const SITE = 'https://coach.chalombayitlelab.com';
 const LAST_DAY = '2027-01-22'; // dernier jour pour dire OUI (heure de Paris)
-const DAYS = 30;
+const DAYS = 14;
 
 const SESSIONS = [
   { code: 'Bilan', label: 'Bilan de couple', doc: '1yWemRph7nzI_HCC9aEX5u0QlBtbSF1wticaDsCH5uZY', keys: ['bilan'] },
@@ -54,7 +54,7 @@ function suite(f = {}, { now = new Date(), other = null } = {}) {
   const accord = f.Seance_offerte_consentement ? '' : `\nVotre réponse vaut accord pour le traitement de vos données : ${SITE}/politique-confidentialite`;
   let coach;
   if (!other && seanceOpen(f, now)) coach = `votre séance de couple offerte vous attend. Écrivez COUPLE.`;
-  else if (!soutien && !f.Date_debut_essai) coach = `je vous offre 7 jours d'essai du mode Soutien, pour m'écrire à toute heure. Répondez OUI ESSAI.${accord}`;
+  else if (!soutien && !f.Date_debut_essai) coach = `je vous offre 14 jours d'essai du mode Soutien, pour m'écrire à toute heure. Répondez OUI ESSAI.${accord}`;
   else if (bilan) coach = `faites votre bilan de couple (49 €).\n${BILAN_URL}`;
   else if (soutien) coach = `le mode Soutien reste ouvert, écrivez-moi ici quand vous en avez besoin.`;
   else coach = `retrouvez le mode Soutien avec l'abonnement.\n${ABO_URL}`;
@@ -65,19 +65,19 @@ const SHARE_QUESTION = 7; // réponse Oui / Non dans le formulaire
 
 const list = () => SESSIONS.map((s, i) => `${i + 1}. ${s.label}`).join('\n');
 const T = {
-  offer: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB.\n\nJe peux vous proposer :\n• un essai offert de 7 jours du mode soutien\n• une séance de couple offerte, que j'anime, à faire à deux dans les 30 jours\n\nRépondez OUI ESSAI, OUI SÉANCE ou OUI LES DEUX.\n\nVotre réponse vaut accord pour le traitement de vos données (échanges, e-mail pour les rappels) selon notre politique de confidentialité : ${SITE}/politique-confidentialite. Une coach humaine supervise. Ceci est un message automatique.`,
+  offer: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB.\n\nJe peux vous proposer :\n• un essai offert de 14 jours du mode soutien\n• une séance de couple offerte, que j'anime, à faire à deux dans les 14 jours\n\nRépondez OUI ESSAI, OUI SÉANCE ou OUI LES DEUX.\n\nVotre réponse vaut accord pour le traitement de vos données (échanges, e-mail pour les rappels) selon notre politique de confidentialité : ${SITE}/politique-confidentialite. Une coach humaine supervise. Ceci est un message automatique.`,
   order: `Avec plaisir ✨ Par quoi voulez-vous commencer ? Répondez ESSAI ou SÉANCE.`,
   choose: `Voici les séances. Répondez avec le numéro de votre choix (une seule séance, choisie une fois pour toutes) :\n\n${list()}`,
   email: `C'est noté ✨ Pour vous envoyer les rappels, j'ai besoin de votre adresse e-mail.`,
   badEmail: `Je n'ai pas reconnu une adresse e-mail. Pouvez-vous me l'écrire, par exemple prenom@exemple.com ?`,
   ready: (s) => `Votre séance offerte : ${s.label}.\n\nElle se fait à deux, en une ou plusieurs fois. Installez-vous ensemble autour d'un même téléphone : toute la séance se fera sur celui-ci. Quand vous y êtes, écrivez PRÊT.\n\nPour faire une pause et revenir au mode Soutien, écrivez SOUTIEN. Pour reprendre, écrivez SÉANCE.`,
   paused: `Votre séance est en pause 🌿 Je repasse en mode Soutien. Quand vous serez de nouveau ensemble, écrivez SÉANCE pour la reprendre.`,
-  noSupport: `Votre séance est en pause 🌿 Le mode Soutien se fait avec l'essai offert de 7 jours : répondez OUI ESSAI pour l'activer. Écrivez SÉANCE pour reprendre votre séance.`,
+  noSupport: `Votre séance est en pause 🌿 Le mode Soutien se fait avec l'essai offert de 14 jours : répondez OUI ESSAI pour l'activer. Écrivez SÉANCE pour reprendre votre séance.`,
   elsewhere: `Votre séance offerte se déroule sur l'autre téléphone du couple 🌿 Retrouvez-vous ensemble autour de celui-ci pour la continuer.`,
   closed: (next) => `L'offre de séance offerte est terminée 🌿\n\n${next}`,
   used: (next) => `Votre séance offerte a déjà été utilisée. J'espère qu'elle vous a fait du bien 🌿\n\n${next}`,
-  expired: (next) => `Le délai de 30 jours pour faire votre séance offerte est passé 🌿\n\n${next}`,
-  trialUsed: (next) => `Votre essai offert de 7 jours a déjà été utilisé 🌿\n\n${next}`,
+  expired: (next) => `Le délai de 14 jours pour faire votre séance offerte est passé 🌿\n\n${next}`,
+  trialUsed: (next) => `Votre essai offert de 14 jours a déjà été utilisé 🌿\n\n${next}`,
   trialActive: `Le mode Soutien est déjà actif sur ce numéro 🌿 Vous pouvez m'écrire ici, dès maintenant.`,
 };
 

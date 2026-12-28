@@ -48,12 +48,12 @@ function webinaireLien() {
   ];
 }
 
-/* Rappels de la séance offerte non démarrée (J+3, J+10, J+29 après le OUI). */
+/* Rappels de la séance offerte non démarrée (J+3, J+10, J+13 après le OUI). */
 function rappelSeance(etape) {
   const c = {
     SO_J3: ['Votre séance offerte vous attend', 'Trouvez un moment à deux', "Vous avez dit oui à votre séance de couple offerte. Choisissez un moment calme, à deux, puis écrivez-moi sur WhatsApp. Elle peut se faire en plusieurs fois."],
     SO_J10: ['Et si c\'était ce soir ?', 'Même vingt minutes comptent', "Votre séance offerte n'a pas encore commencé. Vous pouvez faire une première partie maintenant et la reprendre plus tard."],
-    SO_J29: ['Dernier jour ou presque', 'Votre séance offerte se termine', "Le délai de 30 jours de votre séance offerte arrive à son terme. Écrivez-moi dès aujourd'hui sur WhatsApp pour en profiter."],
+    SO_J13: ['Dernier jour ou presque', 'Votre séance offerte se termine', "Le délai de 14 jours de votre séance offerte arrive à son terme. Écrivez-moi dès aujourd'hui sur WhatsApp pour en profiter."],
   }[etape];
   if (!c) return null;
   return {
@@ -92,8 +92,8 @@ function content(profil, etape, ctx) {
     desc: "54 défis hebdomadaires inspirés de la Paracha et alliés aux méthodes Agile : un rituel de 10 minutes par semaine pour entretenir et réaligner votre couple, un Chabbat à la fois.",
     label: '👉 Commander le livre sur Amazon →', href: ctx.bookUrl };
   const bookRevision = { ...book, kicker: 'Révision Agile' };
-  const essai = { card: true, accent: 'green', kicker: 'Au quotidien · 7 jours offerts', title: 'Le Coach IA sur WhatsApp, 24h/24',
-    desc: "Testez gratuitement pendant 7 jours : un coach disponible quand la tension monte, supervisé par moi.",
+  const essai = { card: true, accent: 'green', kicker: 'Au quotidien · 14 jours offerts', title: 'Le Coach IA sur WhatsApp, 24h/24',
+    desc: "Testez gratuitement pendant 14 jours : un coach disponible quand la tension monte, supervisé par moi.",
     label: '🎁 Démarrer mon essai offert →', href: LINKS.essai };
   const seance = (kicker, title, desc) => ({ card: true, accent: 'pink', kicker, title, desc,
     label: '📅 Réserver ma séance (100 €) →', href: LINKS.seance, price: '100 €' });
@@ -305,13 +305,13 @@ function content(profil, etape, ctx) {
         { note: SECU10 },
       ],
     },
-    'J6:essai': {
+    'J13:essai': {
       subject: '{prenom}, demain, votre essai du Coach IA se termine',
       pre: 'Un petit mot pour que vous ne soyez pas pris(e) de court.',
       reason: "Vous avez démarré votre essai offert du Coach IA sur WhatsApp.",
       kicker: 'Votre essai offert', title: 'Demain, votre essai se termine', sub: 'Pour continuer à avancer, sans interruption',
       blocks: [
-        { p: "Voilà 6 jours que vous échangez avec Notre coach de poche, et **demain, votre essai offert de 7 jours se termine**." },
+        { p: "Voilà 13 jours que vous échangez avec Notre coach de poche, et **demain, votre essai offert de 14 jours se termine**." },
         { p: "Si ces échanges vous ont aidé(e), même un peu, à poser un mot, à respirer avant de répondre, à voir votre couple autrement, vous pouvez continuer avec le même coach, disponible à toute heure, **sans interruption**." },
         { card: true, accent: 'gold', kicker: 'Pour continuer', title: 'Je m\'abonne au Coach IA',
           desc: "Vous gardez le même coach sur WhatsApp, avec votre historique et son suivi, supervisé par moi. Sans engagement de durée.",
