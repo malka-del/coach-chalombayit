@@ -214,6 +214,7 @@
     .nav-ctas { display: flex; gap: 10px; align-items: center; }
     html { scroll-behavior: smooth; }
     section[id], #offer-hybride { scroll-margin-top: 112px; }
+    #faq-bilan { scroll-margin-top: 140px; }
     .nav-menu { border-top: 1px solid rgba(var(--line),.05); }
     .nav-menu-inner { display: flex; gap: 4px; max-width: 1080px; margin: 0 auto; padding: 0 16px; overflow-x: auto; scrollbar-width: none; justify-content: center; }
     .nav-menu-inner::-webkit-scrollbar { display: none; }
@@ -1262,7 +1263,7 @@
           <span class="offer-step">2</span>
           <div class="offer-icon">🤖</div>
           <h3>Avancer avec le Coach IA</h3>
-          <p class="offer-desc">En autonomie, à votre rythme. Je supervise.</p>
+          <p class="offer-desc">Sur WhatsApp, à votre rythme. Je supervise.</p>
           <div class="opts">
             <div class="opt">
               <div class="opt-head"><h4>Mode soutien</h4><p class="opt-price">9 € <small>/mois <s>29 €</s></small></p></div>
@@ -1271,7 +1272,7 @@
             </div>
             <div class="opt">
               <div class="opt-head"><h4>Bilan de couple</h4><p class="opt-price">49 € <small><s>79 €</s></small></p></div>
-              <p class="opt-desc">Un bilan complet avec le Coach IA, avec un mois de mode soutien inclus.</p>
+              <p class="opt-desc">À deux, en 25 à 45 minutes environ : les forces de votre couple, ce qu'il faut travailler et un objectif. Un mois de mode soutien inclus. <a href="#faq-bilan" style="color:inherit;text-decoration:underline;white-space:nowrap;" onclick="document.getElementById('faq-bilan').open=true">Comment ça se passe ?</a></p>
               <a href="https://buy.stripe.com/8x29AU9FG4kK7uobRu6g801" class="btn btn--gold">Faire mon bilan</a>
             </div>
           </div>
@@ -1339,10 +1340,27 @@
       <svg class="stk" aria-hidden="true" width="34" height="34" style="top:-16px;right:50px;transform:rotate(10deg)"><use href="#stk-star"/></svg>
       <span class="pill section-label">Questions fréquentes</span>
       <div class="faq-list" style="margin-top:28px;">
-        <details open>
+        <details open id="faq-bilan">
+          <summary>Comment se passe le bilan de couple avec le Coach IA ? <span class="arrow">▼</span></summary>
+          <div class="faq-body">
+            Le bilan se fait <strong>à deux</strong>, sur WhatsApp, autour d'un même téléphone. Comptez <strong>25 à 45 minutes environ</strong>, en une ou plusieurs fois.<br><br>
+            Le Coach IA vous pose des questions sur votre histoire, puis sur la façon dont votre couple fonctionne aujourd'hui : la communication, les conflits, le temps à deux, les familles. Il ne donne raison ni à l'un ni à l'autre.<br><br>
+            Vous repartez avec <strong>les forces de votre couple</strong>, <strong>les domaines à travailler</strong> et <strong>un objectif de travail</strong> que vous choisissez ensemble.
+          </div>
+        </details>
+
+        <details>
+          <summary>Faut-il une carte bleue pour essayer, et que se passe-t-il ensuite ? <span class="arrow">▼</span></summary>
+          <div class="faq-body">
+            <strong>Non, aucune carte bleue pour essayer.</strong> L'essai du mode soutien dure 14 jours. <span class="js-seance">Pour la séance de couple offerte, vous avez aussi 14 jours. </span>À la fin, rien n'est prélevé.<br><br>
+            C'est vous qui décidez de continuer, et c'est seulement là que la carte bleue est demandée : le mode soutien à 9 € par mois, résiliable à tout moment, ou le bilan de couple à 49 €, payé une seule fois. Le mois de mode soutien inclus dans le bilan <strong>ne se transforme pas en abonnement</strong>.
+          </div>
+        </details>
+
+        <details>
           <summary>Puis-je venir seul(e) si mon conjoint n'est pas prêt ? <span class="arrow">▼</span></summary>
         <div class="faq-body">
-          <strong>Oui.</strong> Une femme peut tout à fait venir seule en coaching si son mari n'est pas prêt à venir : c'est même très fréquent, et ça fonctionne. <strong>Un couple est un système</strong> : quand l'un des deux change sa façon de réagir, de demander, d'écouter, tout l'équilibre se réorganise, et l'autre finit souvent par bouger à son tour, sans qu'on ait eu à le forcer. Vous pouvez donc démarrer seule, à votre rythme, et l'inviter plus tard à vous rejoindre s'il le souhaite.
+          <strong>Oui.</strong> Une femme peut tout à fait venir seule en coaching si son mari n'est pas prêt à venir : c'est même très fréquent, et ça fonctionne. <strong>Un couple est un système</strong> : quand l'un des deux change sa façon de réagir, de demander, d'écouter, tout l'équilibre se réorganise, et l'autre finit souvent par bouger à son tour, sans qu'on ait eu à le forcer. Vous pouvez donc démarrer seule, à votre rythme, et l'inviter plus tard à vous rejoindre s'il le souhaite. Le mode soutien du Coach IA s'utilise aussi seul(e). Seul le bilan avec le Coach IA se fait à deux.
         </div>
       </details>
 
@@ -1861,9 +1879,9 @@
         '<span class="cta-card-action cta-card-action--pink">Réserver ma séance (100 €) →</span></a>' +
         bookCard('02', 'Révision Agile') +
         '<a href="https://buy.stripe.com/8x29AU9FG4kK7uobRu6g801" target="_blank" rel="noopener" class="cta-card">' +
-        '<div class="cta-card-badge"><span>03 · Autonomie</span><span>COACH IA 📊</span></div>' +
+        '<div class="cta-card-badge"><span>03 · À deux</span><span>COACH IA 📊</span></div>' +
         '<div class="cta-card-title">Bilan de couple complet avec l\'IA</div>' +
-        '<div class="cta-card-desc">Un bilan approfondi en autonomie + 1 mois d\'accès au Coach IA de Poche sur WhatsApp.</div>' +
+        '<div class="cta-card-desc">À deux, sur WhatsApp, en 25 à 45 minutes environ : vos forces, ce qu\'il faut travailler et un objectif. Un mois de mode soutien inclus.</div>' +
         '<span class="cta-card-action cta-card-action--wa">Faire mon bilan IA (49 €) →</span></a>';
     } else {
       title = 'Profil : Urgence de Reconnexion 🌿';

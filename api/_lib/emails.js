@@ -98,8 +98,8 @@ function content(profil, etape, ctx) {
   const seance = (kicker, title, desc) => ({ card: true, accent: 'pink', kicker, title, desc,
     label: '📅 Réserver ma séance (100 €) →', href: LINKS.seance, price: '100 €' });
   const seanceCalme = (kicker, title, desc) => ({ ...seance(kicker, title, desc), accent: 'blue' });
-  const bilanIA = { card: true, accent: 'gold', kicker: 'En autonomie', title: 'Bilan de couple complet avec le Coach IA',
-    desc: "Un bilan approfondi à votre rythme, avec 1 mois d'accès au Coach IA inclus. 49 € au lieu de 79 € (prix de lancement).",
+  const bilanIA = { card: true, accent: 'gold', kicker: 'À deux', title: 'Bilan de couple complet avec le Coach IA',
+    desc: "À deux, sur WhatsApp, en 25 à 45 minutes environ : les forces de votre couple, ce qu'il faut travailler et un objectif. Un mois de mode soutien inclus. 49 € au lieu de 79 € (prix de lancement).",
     label: '📊 Faire mon bilan IA →', href: LINKS.bilanIA };
   const hybride = { card: true, accent: 'pink', kicker: 'Bilan hybride', title: 'Le bilan IA + un debrief avec moi',
     desc: "Votre bilan avec le Coach IA, suivi d'un debrief de 30 minutes en visio avec moi. 89 € au lieu de 129 € (prix de lancement).",
