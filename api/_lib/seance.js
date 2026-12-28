@@ -40,6 +40,27 @@ const INSTA_URL = 'https://www.instagram.com/chalombayit_lelab/';
 const FORM_URL = 'https://form.jotform.com/253446337227358';
 const nextSteps = () => `Pour garder l'élan, je vous conseille une prochaine séance dans deux semaines 🌿\n\nEn visio avec Alison Malka, prenez rendez-vous sur le site : ${BOOKING_URL}\n\nPour les autres options :\n• le programme hybride au tarif de lancement de 249 € : 5 séances complémentaires avec le Coach IA et 2 visios avec Alison Malka\n• ou une séance à l'unité avec le Coach IA (payante)\n\nContactez-moi directement :\nInstagram : ${INSTA_URL}\nFormulaire de contact : ${FORM_URL}`;
 
+/* Aucune réponse ne ferme la porte : on propose une suite avec le Coach IA (la première possible) et une suite avec Alison. */
+const BILAN_URL = 'https://buy.stripe.com/8x29AU9FG4kK7uobRu6g801';
+const ABO_URL = 'https://buy.stripe.com/dRmeVeg4418y3e89Jm6g800';
+const seanceOpen = (f, now) => active() && !['Terminee', 'Expiree'].includes(String(f.Seance_offerte_statut || ''))
+  && (f.Seance_offerte_consentement ? !(f.Seance_offerte_limite && now > new Date(f.Seance_offerte_limite)) : core.parisDate(now) <= LAST_DAY);
+const bilanDone = (f) => f.Seance_offerte_statut === 'Terminee' && f.Seance_offerte_choix === 'Bilan';
+/* f : fiche du couple ; other : autre fiche du même couple (même e-mail), si c'est elle qui a utilisé la séance. */
+function suite(f = {}, { now = new Date(), other = null } = {}) {
+  const soutien = f.Statut_Coach_IA === 'MODE_SOUTIEN';
+  const bilan = !bilanDone(f) && !bilanDone(other || {});
+  // sans consentement déjà donné, la réponse OUI ESSAI doit valoir accord en connaissance de cause
+  const accord = f.Seance_offerte_consentement ? '' : `\nVotre réponse vaut accord pour le traitement de vos données : ${SITE}/politique-confidentialite`;
+  let coach;
+  if (!other && seanceOpen(f, now)) coach = `votre séance de couple offerte vous attend. Écrivez COUPLE.`;
+  else if (!soutien && !f.Date_debut_essai) coach = `je vous offre 7 jours d'essai du mode Soutien, pour m'écrire à toute heure. Répondez OUI ESSAI.${accord}`;
+  else if (bilan) coach = `faites votre bilan de couple (49 €).\n${BILAN_URL}`;
+  else if (soutien) coach = `le mode Soutien reste ouvert, écrivez-moi ici quand vous en avez besoin.`;
+  else coach = `retrouvez le mode Soutien avec l'abonnement.\n${ABO_URL}`;
+  return `Pour continuer, vous avez le choix :\n\n• Avec moi, le Coach IA : ${coach}\n\n• Avec Alison Malka, en visio : choisissez votre créneau.\n${BOOKING_URL}\n\nAlison propose aussi un programme hybride, qui associe le Coach IA et des visios avec elle. Écrivez-lui directement sur Instagram :\n${INSTA_URL}`;
+}
+
 const SHARE_QUESTION = 7; // réponse Oui / Non dans le formulaire
 
 const list = () => SESSIONS.map((s, i) => `${i + 1}. ${s.label}`).join('\n');
@@ -53,9 +74,11 @@ const T = {
   paused: `Votre séance est en pause 🌿 Je repasse en mode Soutien. Quand vous serez de nouveau ensemble, écrivez SÉANCE pour la reprendre.`,
   noSupport: `Votre séance est en pause 🌿 Le mode Soutien se fait avec l'essai offert de 7 jours : répondez OUI ESSAI pour l'activer. Écrivez SÉANCE pour reprendre votre séance.`,
   elsewhere: `Votre séance offerte se déroule sur l'autre téléphone du couple 🌿 Retrouvez-vous ensemble autour de celui-ci pour la continuer.`,
-  closed: `L'offre de séance offerte est terminée. Vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
-  used: `Votre séance offerte a déjà été utilisée. Pour la suite, vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
-  expired: `Le délai de 30 jours pour votre séance offerte est passé. Vous pouvez écrire à Malka sur Instagram : @ChalomBayit_LeLAB 🌿`,
+  closed: (next) => `L'offre de séance offerte est terminée 🌿\n\n${next}`,
+  used: (next) => `Votre séance offerte a déjà été utilisée. J'espère qu'elle vous a fait du bien 🌿\n\n${next}`,
+  expired: (next) => `Le délai de 30 jours pour faire votre séance offerte est passé 🌿\n\n${next}`,
+  trialUsed: (next) => `Votre essai offert de 7 jours a déjà été utilisé 🌿\n\n${next}`,
+  trialActive: `Le mode Soutien est déjà actif sur ce numéro 🌿 Vous pouvez m'écrire ici, dès maintenant.`,
 };
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -122,11 +145,14 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   const offer = parseOffer(n);
 
   // séance terminée : le questionnaire part par e-mail (voir cron-sequence et seance-questionnaire)
-  if (statut === 'Terminee') return isTrigger(n) || parseOffer(n) === 'seance' ? reply(T.used) : null;
-  if (statut === 'Expiree') return isTrigger(n) || parseOffer(n) === 'seance' ? reply(T.expired) : null;
+  if (statut === 'Terminee' || statut === 'Expiree') {
+    if (offer === 'trial') return reply(await startTrial());
+    return isTrigger(n) || offer ? reply((statut === 'Terminee' ? T.used : T.expired)(suite(f, { now }))) : null;
+  }
   if (consent && late) {
     await set({ Seance_offerte_statut: 'Expiree', Seance_offerte_etape: '' });
-    return reply(T.expired);
+    if (offer === 'trial') return reply(await startTrial());
+    return reply(T.expired(suite({ ...f, Seance_offerte_statut: 'Expiree' }, { now })));
   }
 
   // message « séance prête », avec le lien et le code du jeu pour la Mise à jour
@@ -161,10 +187,10 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   }
 
   if (!consent) {
-    if (isTrigger(n)) return reply(open ? T.offer : T.closed);
+    if (isTrigger(n)) return reply(open ? T.offer : T.closed(suite(f, { now })));
     if (!offer) return null;
     if (offer === 'trial') return reply(await startTrial());
-    if (!open) return reply(T.closed);
+    if (!open) return reply(T.closed(suite(f, { now })));
     const fields = {
       Seance_offerte_consentement: now.toISOString(), Seance_offerte_limite: addDays(now, DAYS).toISOString(),
       Seance_offerte_etape: offer === 'both' ? 'ordre' : 'liste',
@@ -179,6 +205,7 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   }
 
   // consentement donné, séance pas encore démarrée
+  if (offer === 'trial') return reply(await startTrial());
   if (etape === 'ordre') {
     if (n === 'seance' || n === 'la seance') { await set({ Seance_offerte_etape: 'liste' }); return reply(T.choose); }
     if (n === 'essai' || n === 'l essai') { await set({ Seance_offerte_etape: 'liste_plus_tard' }); return reply(await startTrial()); }
@@ -202,7 +229,10 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
     if (!m) return mode === 'MODE_SOUTIEN' ? null : reply(T.badEmail);
     const email = m[0].toLowerCase();
     const other = await core.findByEmail(email).catch(() => null);
-    if (other && other.id !== rec.id && ['Terminee', 'Expiree', 'En_cours'].includes((other.fields || {}).Seance_offerte_statut)) return reply(T.used);
+    if (other && other.id !== rec.id && ['Terminee', 'Expiree', 'En_cours'].includes((other.fields || {}).Seance_offerte_statut)) {
+      await set({ Seance_offerte_etape: '' }); // on ne redemande pas l'e-mail au message suivant
+      return reply(T.used(suite(f, { now, other: other.fields })));
+    }
     await set({ Email_contact: email, Seance_offerte_etape: 'pret' });
     return reply(await ready(s));
   }
@@ -232,4 +262,4 @@ async function finish(coachReply, rec) {
   return { handled: true, reply, question: `${nextSteps()}\n\n———\n\nMerci pour cette séance 🌿 Dans 3 jours, je vous enverrai par e-mail un court questionnaire pour améliorer le Coach.` };
 }
 
-module.exports = { BOOKING_URL, INSTA_URL, FORM_URL, SHARE_QUESTION, nextSteps, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };
+module.exports = { BOOKING_URL, INSTA_URL, FORM_URL, SHARE_QUESTION, nextSteps, suite, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };

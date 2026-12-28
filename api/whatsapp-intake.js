@@ -178,6 +178,9 @@ async function runIntake(from, body, profileName, ctx = {}) {
     return { handled: false };
   }
 
+  // essai déjà terminé : on propose la suite au lieu de réinviter à un essai qui n'est plus possible
+  if (f.Date_debut_essai) return { handled: true, reply: seance.T.trialUsed(seance.suite(f)) };
+
   // numéro inconnu ou pas encore activé
   if (!isYes(body)) return { handled: true, reply: T.invite };
   return { handled: true, reply: await startTrial(rec, from, profileName, ctx) };
@@ -186,7 +189,8 @@ async function runIntake(from, body, profileName, ctx = {}) {
 /* Démarre l'essai de 7 jours (fiche créée ou mise à jour) et renvoie le message d'accueil. */
 async function startTrial(rec, from, profileName, ctx = {}) {
   const f = (rec && rec.fields) || {};
-  if (String(f.Statut_Coach_IA || '') === 'MODE_SOUTIEN' || f.Date_debut_essai) return 'Votre essai a déjà été activé 🌿';
+  if (String(f.Statut_Coach_IA || '') === 'MODE_SOUTIEN') return seance.T.trialActive;
+  if (f.Date_debut_essai) return seance.T.trialUsed(seance.suite(f));
   const today = core.parisDate();
   const pname = String(profileName || '').trim().slice(0, 60);
   if (rec) {
