@@ -10,8 +10,8 @@
  *   numéro inconnu            -> invitation « voulez-vous démarrer votre essai offert ? (répondez OUI) »
  *   « OUI »                   -> fiche créée OU mise à jour (un seul enregistrement par numéro), Statut_Coach_IA = MODE_SOUTIEN,
  *                                Date_debut_essai = aujourd'hui, puis questions : nom -> e-mail -> principal défi
- *   MODE_SOUTIEN en onboarding-> la réponse est rangée dans la fiche ; si le message ne ressemble pas à une réponse
- *                                (long, question…), l'onboarding s'arrête et le Coach IA répond normalement
+ *   MODE_SOUTIEN en onboarding-> la réponse est rangée dans la fiche. L'e-mail est obligatoire : tant qu'il manque, il est
+ *                                redemandé et rien ne part au Coach IA (le filtre d'urgence, lui, passe avant : twilio-webhook)
  *   MODE_BILAN / MODE_VIP     -> rien n'est changé
  * Sécurité : en-tête x-intake-secret = variable Vercel INTAKE_SECRET.
  */
@@ -21,9 +21,10 @@ const seance = require('./_lib/seance');
 
 const SITE = 'https://coach.chalombayitlelab.com';
 const T = {
-  invite: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB, disponible 24h/24. Votre numéro n'est pas encore enregistré chez moi.\n\nVoulez-vous démarrer votre essai offert de 14 jours ? Répondez simplement OUI.\n\nEn répondant OUI, vous acceptez que nos échanges soient traités selon la politique de confidentialité : ${SITE}/politique-confidentialite. Ces échanges sont confidentiels et supervisés par une coach humaine.\n\nPour en savoir plus : ${SITE}\n\nCeci est un message automatique.`,
+  invite: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB, disponible 24h/24. Votre numéro n'est pas encore enregistré chez moi.\n\nVoulez-vous démarrer votre essai offert de 14 jours ? Répondez simplement OUI. Je vous demanderai ensuite votre prénom et votre adresse e-mail.\n\nEn répondant OUI, vous acceptez que nos échanges soient traités selon la politique de confidentialité : ${SITE}/politique-confidentialite. Ces échanges sont confidentiels et supervisés par une coach humaine.\n\nPour en savoir plus : ${SITE}\n\nCeci est un message automatique.`,
   welcome: `Merci, votre essai de 14 jours démarre maintenant ✨\n\nPour que je m'adresse bien à vous : comment dois-je vous appeler ? (prénom et nom, ou écrivez « passer »)`,
-  askEmail: (p) => `${p ? 'Ravie de vous connaître ' + p + ' 🌿' : 'Très bien 🌿'}\n\nSi vous le souhaitez, laissez-moi votre e-mail : je vous préviendrai de la fin de votre essai. (Ou écrivez « passer ».)`,
+  askEmail: (p) => `${p ? 'Ravie de vous connaître ' + p + ' 🌿' : 'Très bien 🌿'}\n\nQuelle est votre adresse e-mail ? J'en ai besoin pour ouvrir votre essai : elle sert à vous prévenir de sa fin et à vous écrire ensuite. Vous pourrez vous désinscrire à tout moment.`,
+  needEmail: `Je n'ai pas reconnu d'adresse e-mail dans votre message. J'en ai besoin pour ouvrir votre essai.\n\nPouvez-vous me l'écrire, par exemple prenom@exemple.com ? Vous pourrez ensuite m'écrire tout ce que vous avez sur le cœur.`,
   askDefi: `Merci, c'est noté ✨\n\nDernière question : quel est aujourd'hui le principal défi dans votre couple ? Prenez le temps qu'il vous faut.`,
   consent: `Une dernière étape avant d'échanger ✨\n\nVos messages peuvent parler de votre couple, et parfois de santé, de religion ou d'intimité. Pour vous répondre, ils sont traités par une intelligence artificielle, supervisée par Malka, qui peut les lire.\n\nSi vous êtes d'accord, écrivez J'ACCEPTE. Si vous êtes à deux devant ce téléphone, ne l'écrivez que si vous l'acceptez tous les deux.\n\nVous pourrez retirer cet accord à tout moment en écrivant JE RETIRE.\n${SITE}/politique-confidentialite`,
   consented: `Merci, votre accord est enregistré ✨\n\nVous pouvez m'écrire à nouveau votre message. Si vous étiez en train de démarrer une séance, écrivez PRÊT.`,
@@ -58,6 +59,7 @@ const saveConsent = (recId, phone, word) => core.createRow(core.BR.HIST(), {
   Message: word === 'accept' ? CONSENT_YES : 'RETRAIT', Timestamp: new Date().toISOString(),
 });
 
+const EMAIL_KEYS = ['Email_contact', 'Email_Femme', 'Email_Mari'];
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const cap = (w) => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '');
 
@@ -128,7 +130,7 @@ async function runIntake(from, body, profileName, ctx = {}) {
     startTrial: () => startTrial(rec, from, profileName, ctx),
   });
   if (offered) {
-    if (!ctx.recId) { const made = await findByPhone(from); ctx.recId = made && made.id; }
+    if (!ctx.recId) { const made = await findByPhone(from); ctx.recId = made && made.id; ctx.created = !!ctx.recId; }
     return offered;
   }
 
@@ -137,17 +139,24 @@ async function runIntake(from, body, profileName, ctx = {}) {
     if (!['nom', 'email', 'defi'].includes(step)) return { handled: false };
     const text = String(body || '').trim();
     const looksFree = text.length > 120 || (step !== 'defi' && text.includes('?'));
-    if (looksFree) { await patch(rec.id, { Etape_onboarding: 'fini' }); return { handled: false }; }
+    const known = EMAIL_KEYS.some((k) => String(f[k] || '').trim()); // e-mail déjà donné (quiz, séance offerte)
+    // après le prénom : l'e-mail, sauf s'il est déjà connu
+    const afterName = async (upd, prenom) => {
+      await patch(rec.id, { ...upd, Etape_onboarding: known ? 'defi' : 'email' });
+      return { handled: true, reply: known ? T.askDefi : T.askEmail(prenom) };
+    };
+    // message libre avant l'accord sur l'IA : on ne le range pas dans l'historique
+    if (step === 'nom' && looksFree) { ctx.hideBody = true; return afterName({}, ''); }
+    if (step === 'defi' && looksFree) { await patch(rec.id, { Etape_onboarding: 'fini' }); return { handled: false }; }
 
     if (step === 'nom') {
-      if (isSkip(text)) { await patch(rec.id, { Etape_onboarding: 'email' }); return { handled: true, reply: T.askEmail('') }; }
+      if (isSkip(text)) return afterName({}, '');
       const n = parseName(text);
-      if (!n) { await patch(rec.id, { Etape_onboarding: 'fini' }); return { handled: false }; }
+      if (!n) { ctx.hideBody = true; return afterName({}, ''); }
       ctx.name = n.prenom;
-      const upd = { Etape_onboarding: 'email', Prenom_contact: n.prenom };
+      const upd = { Prenom_contact: n.prenom };
       if (n.nom) upd.Nom_Famille = n.nom;
-      await patch(rec.id, upd);
-      return { handled: true, reply: T.askEmail(n.prenom) };
+      return afterName(upd, n.prenom);
     }
     if (step === 'email') {
       const m = EMAIL_RE.exec(text);
@@ -169,8 +178,9 @@ async function runIntake(from, body, profileName, ctx = {}) {
         }
         return { handled: true, reply: T.askDefi };
       }
-      if (isSkip(text)) { await patch(rec.id, { Etape_onboarding: 'defi' }); return { handled: true, reply: T.askDefi }; }
-      await patch(rec.id, { Etape_onboarding: 'fini' }); return { handled: false };
+      // obligatoire : ni « passer » ni un autre message ne fait avancer
+      if (!isSkip(text)) ctx.hideBody = true;
+      return { handled: true, reply: T.needEmail };
     }
     // step === 'defi' : on range la réponse, puis le Coach IA répond à son contenu
     if (!(await hasConsent(from))) return { handled: false }; // rien d'intime n'est rangé sans accord
@@ -205,8 +215,27 @@ async function startTrial(rec, from, profileName, ctx = {}) {
     if (pname) fields.Prenom_contact = pname;
     const made = await core.couples.create(fields);
     ctx.recId = made && made.id;
+    ctx.created = !!ctx.recId;
   }
   return T.welcome;
+}
+
+/* Avant l'accord, on ne garde que les mots-clés du parcours (COUPLE, OUI ESSAI…), jamais un message libre. */
+const HIDDEN = '(message non enregistré : accord pas encore donné)';
+const isKeyword = (body) => {
+  const n = norm(body);
+  return isYes(body) || ['couple', 'seance', 'seance offerte', 'essai', 'pret', 'prets', 'bonjour'].includes(n) || !!seance.parseOffer(n);
+};
+
+/* Les tout premiers messages arrivent avant que la fiche existe : on les y rattache dès qu'elle est créée. */
+async function linkFirstMessages(recId, phone) {
+  try {
+    const { rows } = await core.listRows(core.BR.HIST(), {
+      size: 50,
+      filters: core.fAnd({ field: 'Telephone_utilisateur', type: 'equal', value: phone }, { field: 'Lien couple', type: 'empty', value: '' }),
+    });
+    await core.updateRows(core.BR.HIST(), rows.map((r) => ({ id: r.id, 'Lien couple': [recId] })));
+  } catch (e) { console.error('[whatsapp-intake] rattachement des premiers messages:', e.message); }
 }
 
 async function logExchange(recId, userText, reply, name, phone) {
@@ -215,6 +244,7 @@ async function logExchange(recId, userText, reply, name, phone) {
   if (String(userText || '').trim()) rows.push({ 'Lien couple': [recId], Telephone_utilisateur: phone, Message: String(userText).slice(0, 4000), Timestamp: new Date(now - 2000).toISOString(), Qui_a_parle: String(name || 'Utilisateur').slice(0, 60) });
   if (reply) rows.push({ 'Lien couple': [recId], Telephone_utilisateur: phone, Message: String(reply).slice(0, 4000), Timestamp: new Date(now).toISOString(), Qui_a_parle: 'Coach_IA' });
   for (const fields of rows) {
+    if (!recId) delete fields['Lien couple']; // numéro sans fiche pour l'instant
     try { await core.createRow(core.BR.HIST(), fields); }
     catch (e) { console.error('[whatsapp-intake] historique:', e.message); }
   }
@@ -247,16 +277,25 @@ module.exports = async function handler(req, res) {
         await saveConsent(rec.id, from, word); // si l'écriture échoue, on tombe dans le message d'erreur, sans confirmer
         const step = String((rec.fields || {}).Etape_onboarding || '');
         const reply = word === 'withdraw' ? T.withdrawn : step === 'defi' ? T.askDefi : T.consented;
+        await logExchange(rec.id, '', reply, '', from); // le message d'accord lui-même est la ligne Consentement_IA
         return res.status(200).json({ handled: true, reply, action: 'reply' });
       }
     }
+    const who = () => ctx.name || (b && b.profile_name);
     let out = await runIntake(from, body, b && b.profile_name, ctx);
     // rien n'atteint l'IA (ni la question intime du défi) sans le second accord
     if ((!out.handled || out.reply === T.askDefi) && !(await hasConsent(from))) {
+      // réponse à une question d'accueil ou mot-clé : gardé ; message libre : jamais recopié avant l'accord
+      const keep = (out.handled && !ctx.hideBody) || isKeyword(body);
+      await logExchange(ctx.recId, keep ? body : HIDDEN, T.consent, who(), from);
       return res.status(200).json({ handled: true, reply: T.consent, action: 'reply' });
     }
     // on garde l'échange d'accueil dans l'historique : le Coach IA a ainsi du contexte (et une conversation à lire) dès le premier vrai message
-    if (out.handled && ctx.recId) await logExchange(ctx.recId, body, out.reply, ctx.name || (b && b.profile_name), from);
+    if (out.handled) {
+      const keep = ctx.recId ? !ctx.hideBody : isKeyword(body);
+      if (ctx.created) await linkFirstMessages(ctx.recId, from);
+      await logExchange(ctx.recId, keep ? body : HIDDEN, out.reply, who(), from);
+    }
     out.action = out.handled ? 'reply' : 'ai';
     return res.status(200).json(out);
   } catch (e) {
