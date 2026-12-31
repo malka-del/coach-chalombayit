@@ -5,7 +5,6 @@
  */
 const core = require('./core');
 
-const ALERT_WHO = 'Alerte_securite'; // trace sans le texte du message, pour ne rien demander à la personne ensuite
 const ALERT_EMAIL = 'malka@chalombayitlelab.com';
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -56,9 +55,6 @@ async function alert(phone, send = core.sendToMake) {
   } catch (e) {
     console.error('[urgence] alerte non envoyée :', e.message);
   }
-  try {
-    await core.createRow(core.BR.HIST(), { Telephone_utilisateur: String(phone || ''), Qui_a_parle: ALERT_WHO, Message: "(numéros d'urgence envoyés)", Timestamp: new Date().toISOString() });
-  } catch (e) { console.error('[urgence] trace :', e.message); }
 }
 
-module.exports = { isEmergency, reply, alert, ALERT_WHO };
+module.exports = { isEmergency, reply, alert };
