@@ -4,7 +4,8 @@
  *
  * Champs Baserow (table Couples & CRM), préfixe Seance_offerte_ :
  *   consentement (date du OUI) · limite (OUI + 14 jours) · choix · statut · demarrage · etape · questionnaire · reponses
- * Étapes avant la séance : ordre -> liste -> email -> pret. Après la séance : fin:<date> puis mail:<date>.
+ * Étapes avant la séance : ordre -> liste -> pret. Après la séance : fin:<date> puis mail:<date>.
+ * L'e-mail est facultatif et demandé à la fin de la séance. Sans e-mail : ni rappels, ni questionnaire.
  *
  * Retour : null (le parcours habituel continue) | { handled:true, reply } | { handled:false, seance, seance_doc }
  */
@@ -61,15 +62,19 @@ function suite(f = {}, { now = new Date(), other = null } = {}) {
   return `Pour continuer, vous avez le choix :\n\n• Avec moi, le Coach IA : ${coach}\n\n• Avec Alison Malka, en visio : choisissez votre créneau.\n${BOOKING_URL}\n\nAlison propose aussi un programme hybride, qui associe le Coach IA et des visios avec elle. Écrivez-lui directement sur Instagram :\n${INSTA_URL}`;
 }
 
+/* Formulation d'Alison (31/12/2026). Sert aussi à reconnaître, dans l'historique, que l'e-mail a déjà été demandé. */
+const EMAIL_WHY = 'pour recueillir votre avis et vous tenir informé(e) des prochaines actualités';
+
 const SHARE_QUESTION = 7; // réponse Oui / Non dans le formulaire
 
 const list = () => SESSIONS.map((s, i) => `${i + 1}. ${s.label}`).join('\n');
 const T = {
-  offer: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB.\n\nJe peux vous proposer :\n• un essai offert de 14 jours du mode soutien\n• une séance de couple offerte, que j'anime, à faire à deux dans les 14 jours\n\nRépondez OUI ESSAI, OUI SÉANCE ou OUI LES DEUX.\n\nVotre réponse vaut accord pour le traitement de vos données (échanges, e-mail pour les rappels) selon notre politique de confidentialité : ${SITE}/politique-confidentialite. Une coach humaine supervise. Ceci est un message automatique.`,
+  offer: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB.\n\nJe peux vous proposer :\n• un essai offert de 14 jours du mode soutien\n• une séance de couple offerte, que j'anime, à faire à deux dans les 14 jours\n\nRépondez OUI ESSAI, OUI SÉANCE ou OUI LES DEUX.\n\nVotre réponse vaut accord pour le traitement de vos données (échanges, et e-mail si vous me le donnez) selon notre politique de confidentialité : ${SITE}/politique-confidentialite. Une coach humaine supervise. Ceci est un message automatique.`,
   order: `Avec plaisir ✨ Par quoi voulez-vous commencer ? Répondez ESSAI ou SÉANCE.`,
   choose: `Voici les séances. Répondez avec le numéro de votre choix (une seule séance, choisie une fois pour toutes) :\n\n${list()}`,
-  email: `C'est noté ✨ Pour vous envoyer les rappels, j'ai besoin de votre adresse e-mail.`,
-  badEmail: `Je n'ai pas reconnu une adresse e-mail. Pouvez-vous me l'écrire, par exemple prenom@exemple.com ?`,
+  askEmail: `Merci pour cette séance 🌿 Si vous le souhaitez, laissez-moi votre adresse e-mail, ${EMAIL_WHY}.\n\nC'est facultatif : écrivez PASSER si vous préférez. Vous pourrez vous désinscrire à tout moment.`,
+  emailSaved: `Merci, c'est noté. À bientôt.`,
+  emailSkipped: `C'est noté, sans aucun souci. À bientôt.`,
   ready: (s) => `Votre séance offerte : ${s.label}.\n\nElle se fait à deux, en une ou plusieurs fois. Installez-vous ensemble autour d'un même téléphone : toute la séance se fera sur celui-ci. Quand vous y êtes, écrivez PRÊT.\n\nPour faire une pause et revenir au mode Soutien, écrivez SOUTIEN. Pour reprendre, écrivez SÉANCE.`,
   paused: `Votre séance est en pause 🌿 Je repasse en mode Soutien. Quand vous serez de nouveau ensemble, écrivez SÉANCE pour la reprendre.`,
   noSupport: `Votre séance est en pause 🌿 Le mode Soutien se fait avec l'essai offert de 14 jours : répondez OUI ESSAI pour l'activer. Écrivez SÉANCE pour reprendre votre séance.`,
@@ -144,6 +149,13 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
 
   const offer = parseOffer(n);
 
+  // juste après la séance : réponse à la demande d'e-mail, facultative
+  if (statut === 'Terminee' && etape.startsWith('fin:') && !f.Email_contact) {
+    const m = EMAIL_RE.exec(String(body));
+    if (m && String(body).trim().length <= 120) { await set({ Email_contact: m[0].toLowerCase() }); return reply(T.emailSaved); }
+    if (n === 'passer' || (mode !== 'MODE_SOUTIEN' && (n === 'non' || n === 'non merci'))) return reply(T.emailSkipped);
+  }
+
   // séance terminée : le questionnaire part par e-mail (voir cron-sequence et seance-questionnaire)
   if (statut === 'Terminee' || statut === 'Expiree') {
     if (offer === 'trial') return reply(await startTrial());
@@ -214,29 +226,19 @@ async function handle(body, { rec, phone, profileName, startTrial, now = new Dat
   if (isTrigger(n) || offer === 'seance') {
     if (!statut) { await set({ Seance_offerte_etape: 'liste' }); return reply(T.choose); }
     const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
-    if (!f.Email_contact) { await set({ Seance_offerte_etape: 'email' }); return reply(T.email); }
     await set({ Seance_offerte_etape: 'pret' }); return reply(await ready(s));
   }
   if (etape === 'liste') {
     const s = parseSession(body);
     if (!s) return mode === 'MODE_SOUTIEN' ? null : reply(T.choose);
-    await set({ Seance_offerte_choix: s.code, Seance_offerte_statut: 'Choisie', Seance_offerte_etape: f.Email_contact ? 'pret' : 'email' });
-    return reply(f.Email_contact ? await ready(s) : T.email);
-  }
-  const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
-  if (etape === 'email' && s) {
-    const m = EMAIL_RE.exec(String(body));
-    if (!m) return mode === 'MODE_SOUTIEN' ? null : reply(T.badEmail);
-    const email = m[0].toLowerCase();
-    const other = await core.findByEmail(email).catch(() => null);
-    if (other && other.id !== rec.id && ['Terminee', 'Expiree', 'En_cours'].includes((other.fields || {}).Seance_offerte_statut)) {
-      await set({ Seance_offerte_etape: '' }); // on ne redemande pas l'e-mail au message suivant
-      return reply(T.used(suite(f, { now, other: other.fields })));
-    }
-    await set({ Email_contact: email, Seance_offerte_etape: 'pret' });
+    await set({ Seance_offerte_choix: s.code, Seance_offerte_statut: 'Choisie', Seance_offerte_etape: 'pret' });
     return reply(await ready(s));
   }
-  if (etape === 'pret' && s) {
+  const s = SESSIONS.find((x) => x.code === f.Seance_offerte_choix);
+  // « email » : ancienne étape bloquante (avant le 31/12/2026), traitée comme « pret »
+  if ((etape === 'pret' || etape === 'email') && s) {
+    const m = etape === 'email' && EMAIL_RE.exec(String(body));
+    if (m) { await set({ Email_contact: m[0].toLowerCase(), Seance_offerte_etape: 'pret' }); return reply(await ready(s)); }
     if (n === 'pret' || n === 'prets' || n === 'nous sommes prets') {
       await set({ Seance_offerte_statut: 'En_cours', Seance_offerte_demarrage: now.toISOString(), Seance_offerte_etape: `tel:${phone}` });
       return { handled: false, seance: s.code, seance_doc: s.doc };
@@ -259,7 +261,8 @@ async function finish(coachReply, rec) {
   if (!active() || !done || !rec || (rec.fields || {}).Seance_offerte_statut !== 'En_cours') return { handled: true, reply, question: '' };
   // « fin:<date> » : le cron envoie le questionnaire par e-mail 3 jours après cette date
   await core.couples.update(rec.id, { Seance_offerte_statut: 'Terminee', Seance_offerte_etape: `fin:${new Date().toISOString()}` });
-  return { handled: true, reply, question: `${nextSteps()}\n\n———\n\nMerci pour cette séance 🌿 Dans 3 jours, je vous enverrai par e-mail un court questionnaire pour améliorer le Coach.` };
+  const ask = (rec.fields || {}).Email_contact ? 'Merci pour cette séance 🌿 Dans 3 jours, je vous enverrai par e-mail un court questionnaire pour améliorer le Coach.' : T.askEmail;
+  return { handled: true, reply, question: `${nextSteps()}\n\n———\n\n${ask}` };
 }
 
-module.exports = { BOOKING_URL, INSTA_URL, FORM_URL, SHARE_QUESTION, nextSteps, suite, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };
+module.exports = { EMAIL_WHY, BOOKING_URL, INSTA_URL, FORM_URL, SHARE_QUESTION, nextSteps, suite, finish, handle, active, SESSIONS, QUESTIONS, T, parseSession, parseOffer };

@@ -95,7 +95,7 @@ function content(profil, etape, ctx) {
   const essai = { card: true, accent: 'green', kicker: 'Au quotidien · 14 jours offerts', title: 'Le Coach IA sur WhatsApp, 24h/24',
     desc: "Testez gratuitement pendant 14 jours : un coach disponible quand la tension monte, supervisé par moi.",
     label: '🎁 Démarrer mon essai offert →', href: LINKS.essai };
-  const seance = (kicker, title, desc) => ({ card: true, accent: 'pink', kicker, title, desc,
+  const seance = (kicker, title, desc) => ({ card: true, accent: 'pink', kicker, title, desc: `${desc} Vous réglez après la séance.`,
     label: '📅 Réserver ma séance (100 €) →', href: LINKS.seance, price: '100 €' });
   const seanceCalme = (kicker, title, desc) => ({ ...seance(kicker, title, desc), accent: 'blue' });
   const bilanIA = { card: true, accent: 'gold', kicker: 'À deux', title: 'Bilan de couple complet avec le Coach IA',
