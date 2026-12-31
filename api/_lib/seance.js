@@ -72,7 +72,7 @@ const T = {
   offer: `Bonjour 🌿 Je suis Notre coach de poche, le coach de couple de Chalom Bayit Le LAB.\n\nJe peux vous proposer :\n• un essai offert de 14 jours du mode soutien\n• une séance de couple offerte, que j'anime, à faire à deux dans les 14 jours\n\nRépondez OUI ESSAI, OUI SÉANCE ou OUI LES DEUX.\n\nVotre réponse vaut accord pour le traitement de vos données (échanges, et e-mail si vous me le donnez) selon notre politique de confidentialité : ${SITE}/politique-confidentialite. Une coach humaine supervise. Ceci est un message automatique.`,
   order: `Avec plaisir ✨ Par quoi voulez-vous commencer ? Répondez ESSAI ou SÉANCE.`,
   choose: `Voici les séances. Répondez avec le numéro de votre choix (une seule séance, choisie une fois pour toutes) :\n\n${list()}`,
-  askEmail: `Merci pour cette séance 🌿 Si vous le souhaitez, laissez-moi votre adresse e-mail, ${EMAIL_WHY}.\n\nC'est facultatif : écrivez PASSER si vous préférez. Vous pourrez vous désinscrire à tout moment.`,
+  askEmail: `Merci pour cette séance 🌿 Si vous le souhaitez, laissez-moi votre adresse e-mail, ${EMAIL_WHY}.\n\nVous pourrez vous désinscrire à tout moment.`,
   emailSaved: `Merci, c'est noté. À bientôt.`,
   emailSkipped: `C'est noté, sans aucun souci. À bientôt.`,
   ready: (s) => `Votre séance offerte : ${s.label}.\n\nElle se fait à deux, en une ou plusieurs fois. Installez-vous ensemble autour d'un même téléphone : toute la séance se fera sur celui-ci. Quand vous y êtes, écrivez PRÊT.\n\nPour faire une pause et revenir au mode Soutien, écrivez SOUTIEN. Pour reprendre, écrivez SÉANCE.`,
